@@ -2,7 +2,8 @@
 -- Static execution-control template for Db2 CLP.
 -- Target database: OFFICEOR
 -- Target schema: <SCHEMA> (not decided in existing references)
--- Db2 DDL execution is NOT performed by this task.
+-- This template was not used for phase 3; only the 01-07 business DDL was run via CLP.
+-- Db2 DDL execution and catalog results are recorded in ../Db2_DDL実機検証結果.xlsx.
 -- Execute from sql/db2/schema with: db2 -stvf <file>.sql
 -- -s: stop on SQL errors; -t: statement terminator; -v: echo SQL; -f: input file.
 

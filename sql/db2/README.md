@@ -5,7 +5,7 @@
 - 移行先: IBM Db2 Community Edition LUW 12.1.5.0
 - データベース: OFFICEOR
 - 対象: 業務テーブル28表、267カラム、IDENTITY21列
-- 実行検証: 未実施
+- 実機検証: 一部実施（2026-12-01、担当者Aの業務DDLのみ）
 - この作業では PostgreSQL・Db2 のデータや既存DDLを変更しない。
 
 ## 作成ファイル
@@ -43,6 +43,18 @@ db2 -stvf 07_other_business.sql
 ```
 
 `-s` はSQLエラー時に停止、`-t` は文の終端文字、`-v` は実行SQL表示、`-f` はファイル指定です。実行前後でCLP終了コードとログを確認してください。
+
+## フェーズ3 Db2実機検証（部分完了）
+
+- 接続先: Db2 Community Edition LUW 12.1.5.0 / `OFFICEOR`
+- 接続ユーザー・実行スキーマ: `DB2INST1`
+- 業務テーブル28表・267列を作成し、Db2カタログと列定義を照合（型、長さ/精度、NULL、DEFAULT、IDENTITYの差異0件）。
+- 制約件数はDDLとカタログで表別一致（PK 28、FK 25、UNIQUE 17、基本CHECK 64）。さらにPK/UNIQUE列・複合列順序、FK参照先/列/DELETE・UPDATE規則、CHECK式全体を照合し、差異0件。詳細は `Db2_DDL実機検証結果.xlsx` の「制約内容照合」シートを参照。コメントはDDL 273件とカタログのTABLE 26件・COLUMN 247件が一致。
+- 基本インデックスは51件をDDLに定義。`idx_coupons_coupon_code`は`coupon_code UNIQUE`の同等索引がDb2に既にあるため、Db2が`SQL0605W`で重複作成を抑止。Db2向けDDLから重複文を除去済み。その他50索引の列・順序はカタログ一致。
+- IDENTITY 21列の属性を確認。自動INSERT・明示ID INSERT・`RESTART WITH`は`colors.color_id`のみ隔離トランザクションで試験し、自動値1、明示ID 900000、RESTART後の次値1を確認。INSERTはROLLBACKし、再度RESTART WITH 1で初期値に戻した。表は0件のまま。残る20列のINSERT動作は未試験。
+- 最終CLP実行では全DDL文が処理されたが、重複索引の`SQL0605W`によりCLP終了コードは2。完了条件のexit code=0を満たさないため、実機検証全体は未完了。
+- 実機検証の詳細・未実施項目は `Db2_DDL実機検証結果.xlsx` を参照。
+- `00_run_all.sql`と担当者BのDDLは実行していない。`DB2INST1`の28業務表は検証のため作成済みであり、削除していない。
 
 ## テーブルスペース統合ポイント
 
@@ -118,8 +130,9 @@ Db2での `REGEXP_LIKE` への変換と統合方法は担当者Bで実機確認�
 
 ## 未実施事項
 
-- Db2 DDL実行
-- Db2実機構文検証
+- `00_run_all.sql`による統合実行と、CLP終了コード0の再実行確認
+- 担当者B担当のSpring Batch 6表・3シーケンス、特殊CHECK、式/部分インデックス、表スペースの実機検証
+- 全21 IDENTITY列のINSERT・明示ID・データ移行後RESTART検証（今回のINSERT試験は`colors.color_id`のみ）
 - TEXT/JSONBの最終型確定
 - TIMESTAMPTZのタイムゾーン保持方式確定
 - 表スペース・ページサイズ確定

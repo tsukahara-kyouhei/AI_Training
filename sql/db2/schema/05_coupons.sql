@@ -2,7 +2,7 @@
 -- Business group: coupons/favorites: 3 tables
 -- Source: sql/schema/coupons.sql
 -- Tablespace: intentionally omitted; person B owns 00_tablespace.sql and IN <tablespace> integration.
--- Db2 execution verification: NOT YET PERFORMED.
+-- Db2 execution verification: phase 3 ran on Db2 12.1.5.0; see ../Db2_DDL実機検証結果.xlsx.
 -- TEXT/JSONB: provisional types retained in this static DDL; growth, row size, and Db2/JCC require phase 3 validation.
 -- クーポンマスタテーブル
 CREATE TABLE coupons (
@@ -20,7 +20,7 @@ CREATE TABLE coupons (
     CONSTRAINT valid_period_check CHECK (valid_from < valid_to)
 );
 
-CREATE INDEX idx_coupons_coupon_code ON coupons(coupon_code);
+-- Db2 UNIQUE constraint already provides the matching coupon_code index.
 CREATE INDEX idx_coupons_is_active ON coupons(is_active);
 
 -- 会員別利用実績テーブル
