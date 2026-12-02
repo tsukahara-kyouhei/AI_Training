@@ -2,7 +2,7 @@
 
 ## 1. 目的と前提
 
-本書は、現在のPostgreSQL用SQLファイル群とデータベース名`office_order`を、IBM Db2 Community Edition 12.1.5.0で手動検証するための手順です。SQLの自動変換や既存ファイルの書き換えは行いません。
+本書は、現在のPostgreSQL用SQLファイル群をIBM Db2 Community Edition 12.1.5.0で手動検証する手順を示します。検証ではデータベース名に、Db2の最大長8文字に合わせた`officeor`を使用します。SQLの自動変換や既存ファイルの書き換えは行いません。
 
 調査日: 2026年11月17日
 
@@ -48,7 +48,7 @@ docker compose -f .\docker-compose.db2-validation.yml logs -f db2-validation
 
 `docker-compose.db2-validation.yml`と検証用SQLディレクトリは、この手順を実施する際に別途用意するものです。本書作成時点では作成していません。
 
-## 3. `office_order`の作成・接続を検証する
+## 3. データベース`officeor`の作成・接続を検証する
 
 コンテナ内でDb2インスタンス所有者としてCLPを実行します。
 
@@ -63,12 +63,12 @@ su - db2inst1
 db2 list db directory
 ```
 
-一覧に`office_order`がすでにある場合は、重複作成せず接続確認へ進みます。ない場合は次を実行します。
+一覧に`officeor`がすでにある場合は、重複作成せず接続確認へ進みます。ない場合は次を実行します。
 
 ```bash
-db2 create database office_order
+db2 create database officeor
 db2 list db directory
-db2 connect to office_order
+db2 connect to officeor
 db2 connect reset
 db2 terminate
 ```
@@ -77,11 +77,11 @@ db2 terminate
 
 1. `CREATE DATABASE`がエラーなく完了する。
 2. `LIST DB DIRECTORY`に作成したデータベース名／別名が表示される。
-3. `CONNECT TO office_order`が成功する。
+3. `CONNECT TO officeor`が成功する。
 
-IBMのCREATE DATABASE資料では、データベース名は一意で、少なくとも空白を含まないことが示されています。Db2の通常SQL識別子では英字・数字・アンダースコアが使え、小文字は処理時に大文字へ変換されます。`office_order`は空白を含まず、この一般的な文字種の規則には合致します。ただし、一般識別子の規則だけでデータベース名固有の全制限を確定できません。今回参照した資料では最大長を確認できなかったため、**12.1.5.0での実際の作成結果を最終判断**とし、失敗した場合はエラーコードとメッセージを記録してください。
+Db2のデータベース名は最大8文字です。`officeor`は英小文字8文字で構成されており、この制限に適合します。通常のSQL識別子では英字・数字・アンダースコアを使用でき、小文字は処理時に大文字へ変換されます。`officeor`には空白もアンダースコアも含まれません。最終的には、**12.1.5.0で実際にデータベースを作成できるかを確認**し、失敗した場合はエラーコードとメッセージを記録してください。
 
-`DBNAME=office_order`によるコンテナ起動時の自動作成も確認したい場合は、上記のCLP試験とは分けて、**新しい検証専用コンテナと空のボリューム**で試します。既存ボリュームを使い回さないでください。
+`DBNAME=officeor`によるコンテナ起動時の自動作成も確認したい場合は、上記のCLP試験とは分けて、**新しい検証専用コンテナと空のボリューム**で試します。既存ボリュームを使い回さないでください。
 
 ## 4. SQLファイルの調査・変換ポイント
 
@@ -119,7 +119,7 @@ IBMのCREATE DATABASE資料では、データベース名は一意で、少な�
 CLPの実行例（`/validation`はCompose例でマウントした検証用ディレクトリ）:
 
 ```bash
-db2 connect to office_order
+db2 connect to officeor
 db2 -s -t -v -f /validation/schema/masters.sql
 db2 -s -t -v -f /validation/schema/products.sql
 ```
@@ -131,7 +131,7 @@ db2 -s -t -v -f /validation/schema/products.sql
 最低限、次を記録してください。
 
 - イメージタグ、Rancher Desktopのバージョン、ホストOS／CPUアーキテクチャ
-- `office_order`の作成結果、`LIST DB DIRECTORY`の結果、接続結果とSQLCODE
+- データベース`officeor`の作成結果、`LIST DB DIRECTORY`の結果、接続結果とSQLCODE
 - 各DDL／seedファイルの実行結果、修正箇所、seed再実行結果
 - Db2の起動ログ、初回起動に要した時間、データ永続化の確認結果
 - 未確認の構文、次に必要なアプリケーション／Mapper／Spring Batchの修正
