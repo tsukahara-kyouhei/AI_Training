@@ -49,11 +49,12 @@ db2 -stvf 07_other_business.sql
 - 接続先: Db2 Community Edition LUW 12.1.5.0 / `OFFICEOR`
 - 接続ユーザー・実行スキーマ: `DB2INST1`
 - 業務テーブル28表・267列を作成し、Db2カタログと列定義を照合（型、長さ/精度、NULL、DEFAULT、IDENTITYの差異0件）。
-- 制約件数はDDLとカタログで表別一致（PK 28、FK 25、UNIQUE 17、基本CHECK 64）。さらにPK/UNIQUE列・複合列順序、FK参照先/列/DELETE・UPDATE規則、CHECK式全体を照合し、差異0件。詳細は `Db2_DDL実機検証結果.xlsx` の「制約内容照合」シートを参照。コメントはDDL 273件とカタログのTABLE 26件・COLUMN 247件が一致。
+- 制約件数はDDLとカタログで表別一致（PK 28、FK 25、UNIQUE 17、基本CHECK 64）。さらにPK/UNIQUE列・複合列順序、FK参照先/列/DELETE・UPDATE規則、CHECK式全体を照合し、差異0件。詳細は `Db2_DDL実機検証結果.xlsx` の「制約内容照合」シートを参照。
+- コメントはPostgreSQL元DDL・Db2向けDDL・Db2カタログ（SYSCAT.TABLES/COLUMNS.REMARKS）の273件（TABLE 26、COLUMN 247）をUTF-8バイト列で全件照合し、差異0件。テーブル定義書のテーブルコメント/カラム論理名とは39件（TABLE 8、COLUMN 31）の表記差があり、正式仕様は要確認。
 - 基本インデックスは51件をDDLに定義。`idx_coupons_coupon_code`は`coupon_code UNIQUE`の同等索引がDb2に既にあるため、Db2が`SQL0605W`で重複作成を抑止。Db2向けDDLから重複文を除去済み。その他50索引の列・順序はカタログ一致。
-- IDENTITY 21列の属性を確認。自動INSERT・明示ID INSERT・`RESTART WITH`は`colors.color_id`のみ隔離トランザクションで試験し、自動値1、明示ID 900000、RESTART後の次値1を確認。INSERTはROLLBACKし、再度RESTART WITH 1で初期値に戻した。表は0件のまま。残る20列のINSERT動作は未試験。
+- IDENTITY 21列の属性を確認。今回の残り20列は隔離トランザクションで自動INSERT、明示ID 900000、明示ID後の次値2、`RESTART WITH 1`後の次値1を確認。INSERTはROLLBACKし、各列を`RESTART WITH 1`に復旧。`colors.color_id`は前回の別試験で自動値1、明示ID 900000、RESTART後の次値1を確認済み（今回の再検証対象外で、明示ID直後の次値2は今回未確認）。終了後の業務28表はすべて0件、IDENTITY 21本の`NEXTCACHEFIRSTVALUE=1`を確認。
 - 最終CLP実行では全DDL文が処理されたが、重複索引の`SQL0605W`によりCLP終了コードは2。完了条件のexit code=0を満たさないため、実機検証全体は未完了。
-- 実機検証の詳細・未実施項目は `Db2_DDL実機検証結果.xlsx` を参照。
+- `90_restart_identity.sql`は`<SCHEMA>`/`n`を含むため未実行。今回確認した個別のRESTART構文試験は、データ移行後の本番再採番実施を意味しない。実機検証の詳細・未実施項目は `Db2_DDL実機検証結果.xlsx` を参照。
 - `00_run_all.sql`と担当者BのDDLは実行していない。`DB2INST1`の28業務表は検証のため作成済みであり、削除していない。
 
 ## テーブルスペース統合ポイント
