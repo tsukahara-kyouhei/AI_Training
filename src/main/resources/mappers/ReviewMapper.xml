@@ -36,7 +36,7 @@
 
     <!-- ③商品のレビュー集計（平均評価と件数）を取得する (selectProductReviewSummary) -->
     <select id="selectProductReviewSummary" resultType="jp.co.skig.officeorder.model.review.ReviewSummaryView">
-        SELECT (CAST(rating AS DOUBLE)) AS averageRating, COUNT(*) AS reviewCount
+        SELECT AVG(CAST(rating AS DOUBLE)) AS averageRating, COUNT(*) AS reviewCount
         FROM product_review
         WHERE product_id = #{productId}
           AND published = true
