@@ -1,0 +1,14 @@
+{
+    "java.configuration.updateBuildConfiguration": "interactive",
+    "java.test.config": [
+        {
+            "name": "postgreSQL Integration Test",
+            "workingDirectory": "${workspaceFolder}",
+            "env": {
+                "OFFICE_ORDER_PG_TEST_URL": "jdbc:postgresql://localhost:5432/office_order?sslmode=disable",
+                "OFFICE_ORDER_PG_TEST_USERNAME": "office_order",
+                "OFFICE_ORDER_PG_TEST_PASSWORD": "office_order"
+            }
+        }
+    ]
+}
