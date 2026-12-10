@@ -2,28 +2,28 @@
 
 ## 状況と注意事項
 
-今回追加したSQLは、リポジトリ内のDDL、フェーズ1調査・設計まとめ、および解決済みのSpring Batch 6.0.2 Db2スキーマをもとに作成しています。Db2 LUW 12.1.5.0（OFFICEOR）では**実行・検証していません**。各SQLファイルの先頭にも、フェーズ3の実機検証対象であることを記載しています。
+リポジトリ内のDDL、フェーズ1調査・設計まとめ、解決済みのSpring Batch 6.0.2 Db2スキーマをもとにフェーズ3統合内容を整備しています。Db2 LUW 12.1.5.0（OFFICEOR）への実行・検証はこの時点では完了していません。
 
-今回の追加にあたり、担当者Aが作成した `schema/01_masters.sql` ～ `schema/07_other_business.sql`、`schema/90_restart_identity.sql`、既存の `schema/00_run_all.sql` は変更していません。これらのテーブル定義にはまだ `IN` 句を追加していません。表スペースを作成しただけでは、テーブルの配置先は変わりません。
+業務DDL 28表とSpring Batch 6表の合計34テーブルに確定表スペースを反映済みです。各DDLには対応する `IN TS_OFFICE_<ページサイズ>` を追加しています。表スペース作成だけではテーブル配置は変わらないため、`00_tablespace.sql` の承認・実行後に対象DDLを実行してください。
 
-既存の担当者A作成の `README.md` には、32Kページ候補が8表と記載されています。一方、現在のフェーズ1資料では暫定配分を4K=22表、8K=2表、16K=4表、32K=6表としています。表スペースの設計を承認・実行する前に、ADD-01の型確定結果と最終的な行サイズ計算をもとに、古い記載との不一致を解消してください。
+ADD-01は確定済みです。`orders.payment_instruction` は `VARCHAR(4000 CODEUNITS32)` です。確定割り当ては4K=23表、8K=2表、16K=3表、32K=6表（計34表）です。
 
-スキーマDDLは `IF NOT EXISTS` を付けない `CREATE`、`ALTER TABLE`、`CREATE INDEX` 文です。再実行する前に、`SYSCAT.TABLESPACES`、`SYSCAT.BUFFERPOOLS`、`SYSCAT.CHECKS`、`SYSCAT.INDEXES`、`SYSCAT.SEQUENCES` を確認してください。
+既存の `README.md` に記載された「32K候補8表」とフェーズ1時点の暫定配分（4K=22、8K=2、16K=4、32K=6）は、上記の確定配分へ更新済みとして扱ってください。
 
-`seed/00_reference_data.sql` と `seed/01_validation_data.sql` は、隔離された検証用スキーマだけで使用してください。`MERGE` の照合キーに一致する既存行がある場合、その行を更新することがあります。本番データには使用しないでください。
+スキーマDDLは `IF NOT EXISTS` を付けない `CREATE`、`ALTER TABLE`、`CREATE INDEX` 文です。再実行前に、`SYSCAT.TABLESPACES`、`SYSCAT.BUFFERPOOLS`、`SYSCAT.CHECKS`、`SYSCAT.INDEXES`、`SYSCAT.SEQUENCES` を確認してください。
+
+`seed/00_reference_data.sql` と `seed/01_validation_data.sql` は隔離された検証用スキーマ限定です。本番データや共有環境では使用しないでください。
 
 ## ファイルと推奨実行順序
 
 1. Db2管理者と、デフォルトまたは専用のストレージグループ、自動ストレージのパス、容量、ページサイズの割り当て、対象スキーマ、必要な権限を確認します。
-2. ADD-01でTEXT/JSONBの移行先型を確定した後、行サイズを再計算します。[`schema/00_tablespace.sql`](./schema/00_tablespace.sql) の4K/8K/16K/32Kの割り当ては暫定案です。
-3. 表スペースの割り当てが承認された場合は、テーブルを作成する前に `schema/00_tablespace.sql` を実行します。担当者Aの各 `CREATE TABLE` に、合意した `IN TS_OFFICE_<ページサイズ>` 句を統合する変更も必要です。表スペース作成SQLだけを実行して、テーブルの配置先が変更されたと判断しないでください。
-4. 担当者Aの業務DDLを次の順で実行します。`01_masters.sql`、`02_products.sql`、`03_members.sql`、`04_orders.sql`、`05_coupons.sql`、`06_content.sql`、`07_other_business.sql`。
-5. 既存のSpring Batch履歴を移行するか決めてから、[`schema/08_spring_batch_metadata.sql`](./schema/08_spring_batch_metadata.sql) を実行します。このファイルを使って既存メタデータを削除・再作成してはいけません。
-6. 既存データを事前確認してから、[`schema/09_special_checks_indexes.sql`](./schema/09_special_checks_indexes.sql) を実行します。既存行が11件すべてのCHECK制約を満たし、`LOWER(email)` の値に重複がないことを確認してください。通常の複合インデックス2件はPostgreSQLの部分インデックスと同じものではありません。ワークロードを確認してから採否を決めてください。
-7. 隔離された検証用スキーマで、[`seed/00_reference_data.sql`](./seed/00_reference_data.sql)、続けて [`seed/01_validation_data.sql`](./seed/01_validation_data.sql) を実行します。
-8. `90_restart_identity.sql` は別に扱います。実際のデータ移行では、移行データをロードした後、アプリケーションを再接続する前に、承認済みのIDENTITY同期を実行します。検証用seedを投入しただけで実行しないでください。
+2. `00_tablespace.sql` を承認・事前確認後に実行し、続いて業務DDLを実行します。業務DDLの順序は `01_masters.sql`、`02_products.sql`、`03_members.sql`、`04_orders.sql`、`05_coupons.sql`、`06_content.sql`、`07_other_business.sql` とします。
+3. 既存のSpring Batch履歴を移行するか決めた後、`08_spring_batch_metadata.sql` を実行します。既存履歴を削除・再作成しないでください。
+4. 既存データを事前確認し、CHECKを満たし、CASE不一致を含むメール重複がないことを確認してから、`09_special_checks_indexes.sql` を実行します。候補インデックスの採否と式インデックスの互換性は実機確認が必要です。
+5. 隔離検証スキーマで `seed/00_reference_data.sql`、続けて `seed/01_validation_data.sql` を実行します。本番データ、共有スキーマ、アプリ接続先への投入は禁止です。
+6. `90_restart_identity.sql` は一括初期投入フローから除外します。実データロード後、アプリケーション・バッチへの接続を停止した状態で別途レビュー・置換・実行してください。
 
-既存の `schema/00_run_all.sql` は担当者Aが作成した静的テンプレートのままで、今回追加したファイルを実行するようには変更していません。統合や実行順序の変更は、別途合意・レビューしてください。
+統合テンプレートは `schema/00_run_all.sql` に移行済みです。Db2 CLPでは `db2 -tvf <file>.sql` を想定しますが、実行前に承認済みスキーマ名とカタログ状態を確認してください。
 
 ## フェーズ3：実機検証チェックリスト
 

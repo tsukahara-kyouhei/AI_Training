@@ -13,9 +13,7 @@ CREATE TABLE tax_rates (
     created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT TIMESTAMP,
     updated_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT TIMESTAMP,
     CHECK (effective_end_at IS NULL OR effective_end_at > effective_start_at)
-);
-CREATE INDEX idx_tax_rates_active_start ON tax_rates (is_active, effective_start_at DESC);
-CREATE INDEX idx_tax_rates_period ON tax_rates (effective_start_at, effective_end_at);
+) IN TS_OFFICE_4K;
 
 CREATE TABLE popular_product_rankings (
     ranking_date DATE NOT NULL,
@@ -28,9 +26,7 @@ CREATE TABLE popular_product_rankings (
     CONSTRAINT uq_popular_product_rankings_product UNIQUE (ranking_date, product_id),
     CONSTRAINT fk_popular_product_rankings_product FOREIGN KEY (product_id)
         REFERENCES products (product_id) ON DELETE CASCADE
-);
-CREATE INDEX idx_popular_rankings_product_date
-    ON popular_product_rankings (product_id, ranking_date DESC);
+) IN TS_OFFICE_4K;
 
 CREATE TABLE recommended_related_products (
     recommendation_date DATE NOT NULL,
@@ -47,11 +43,7 @@ CREATE TABLE recommended_related_products (
     CONSTRAINT fk_recommended_related_products_target FOREIGN KEY (recommended_product_id)
         REFERENCES products (product_id) ON DELETE CASCADE,
     CHECK (source_product_id <> recommended_product_id)
-);
-CREATE INDEX idx_recommended_related_products_source_date
-    ON recommended_related_products (source_product_id, recommendation_date DESC);
-CREATE INDEX idx_recommended_related_products_recommended
-    ON recommended_related_products (recommended_product_id);
+) IN TS_OFFICE_4K;
 
 -- logical comments
 COMMENT ON TABLE tax_rates IS '消費税率';

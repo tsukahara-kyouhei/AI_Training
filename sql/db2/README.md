@@ -59,16 +59,18 @@ db2 -stvf 07_other_business.sql
 
 ## テーブルスペース統合ポイント
 
-全CREATE TABLEに表スペース指定は記載していません。担当者Bが確定する `00_tablespace.sql` を適用するまで実行対象にしないでください。表スペース設計が確定した後は、各CREATE TABLEの統合位置で `IN <表スペース名>` を追加します。
+全34テーブルへ確定表スペース指定を反映済みです。`00_tablespace.sql` を承認・事前確認後に実行し、続けて `01-08` のDDLを実行してください。確定配分は4K=23表、8K=2表、16K=3表、32K=6表です。各テーブルの配置はDDL末尾の `IN TS_OFFICE_<ページサイズ>` を確認してください。
 
-## TEXT / JSONB の暫定方針
+## TEXT / JSONB の確定方針
+
+`ADD-01` は確定済みです。次の長文列は現在 `VARCHAR(4000 CODEUNITS32)` です。
 
 - products.description
 - product_review.body
 - announcements.body
 - orders.payment_instruction
 
-上記はフェーズ1の未確定事項を維持し、現在は暫定的に `VARCHAR(4000 CODEUNITS32)` としています。最終型は業務上の最大長、成長余裕、Unicode設定、行サイズ、JDBC/MyBatis、検索要件を確認してから決定してください。テーブルが0件だったpayments対象データの実測・Db2実機検証を完了するまで確定しません。
+特に `orders.payment_instruction` は確定済みのADD-01対象です。UTF-8・最大4バイト換算とフェーズ3行サイズ検証に基づき、関連テーブルは32Kへ割り当てます。
 
 ## TIMESTAMP方針
 
@@ -87,9 +89,9 @@ PostgreSQLの `TIMESTAMPTZ` は暫定的に `TIMESTAMP(6)`へ置換し、タイ�
 
 ### 00_tablespace.sql
 
-- 8テーブル候補の32K表スペース要否を含む精密行サイズ設計
-- 統合先: 各CREATE TABLE末尾または事前作成スクリプトの表スペース名
-- 現在は実行対象外
+- ADD-01確定後の全34テーブル最終割り当て（4K=23、8K=2、16K=3、32K=6）を反映済み
+- 01-08の各CREATE TABLE末尾に対応する `IN TS_OFFICE_<ページサイズ>` を統合済み
+- 実行前にDB管理者承認、ストレージグループ、権限、既存カタログを確認する
 
 ### 08_spring_batch_metadata.sql
 
@@ -132,11 +134,9 @@ Db2での `REGEXP_LIKE` への変換と統合方法は担当者Bで実機確認�
 ## 未実施事項
 
 - `00_run_all.sql`による統合実行と、CLP終了コード0の再実行確認
-- 担当者B担当のSpring Batch 6表・3シーケンス、特殊CHECK、式/部分インデックス、表スペースの実機検証
+- 担当者B担当のSpring Batch 6表・3シーケンス、特殊CHECK、式/部分インデックスの実機検証
 - 全21 IDENTITY列のINSERT・明示ID・データ移行後RESTART検証（今回のINSERT試験は`colors.color_id`のみ）
-- TEXT/JSONBの最終型確定
 - TIMESTAMPTZのタイムゾーン保持方式確定
-- 表スペース・ページサイズ確定
 - Spring Batch 6.0.2公式Db2 DDL統合
 - data migration/IDENTITY synchronization
 

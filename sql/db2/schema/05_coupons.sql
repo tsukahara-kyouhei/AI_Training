@@ -18,7 +18,7 @@ CREATE TABLE coupons (
     created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT TIMESTAMP,
     updated_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT TIMESTAMP,
     CONSTRAINT valid_period_check CHECK (valid_from < valid_to)
-);
+) IN TS_OFFICE_4K;
 
 -- Db2 UNIQUE constraint already provides the matching coupon_code index.
 CREATE INDEX idx_coupons_is_active ON coupons(is_active);
@@ -33,7 +33,7 @@ CREATE TABLE member_coupon_usage (
     created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT TIMESTAMP,
     updated_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT TIMESTAMP,
     UNIQUE (member_id, coupon_id)
-);
+) IN TS_OFFICE_4K;
 
 CREATE INDEX idx_member_coupon_usage_member_id ON member_coupon_usage(member_id);
 CREATE INDEX idx_member_coupon_usage_coupon_id ON member_coupon_usage(coupon_id);
@@ -48,7 +48,8 @@ CREATE TABLE member_favorites (
         REFERENCES members (member_id) ON DELETE CASCADE,
     CONSTRAINT fk_member_favorites_product FOREIGN KEY (product_id)
         REFERENCES products (product_id) ON DELETE CASCADE
-);
+) IN TS_OFFICE_4K;
+
 CREATE INDEX idx_member_favorites_member_created
     ON member_favorites (member_id, created_at DESC);
 CREATE INDEX idx_member_favorites_product
