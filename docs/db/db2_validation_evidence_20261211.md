@@ -1,0 +1,60 @@
+
+
+認識合わせの4点と、実機確認時のSQL実行結果を共有します
+
+■ 環境・接続情報
+・Db2バージョン：DB2 v12.1.5.0（FixPack 0 / イメージ：icr.io/db2_community/db2:12.1.5.0）
+・Db2コンテナ名：db2-validation（コンテナID：18aa49bb9714）
+・接続先データベース名：OFFICEOR
+・接続時のスキーマ名（CURRENT SCHEMA）：接続直後のデフォルトは DB2INST1（※DDLおよびシード実機検証時は SET CURRENT SCHEMA SEED_TEST を指定して SEED_TEST スキーマ配下に作成・検証しました）
+
+■ 4種類のオブジェクト存在確認（SQL実行結果）
+
+1. バッファプール（BP_OFFICE_4K / 8K / 16K / 32K）
+db2 "SELECT BPNAME, PAGESIZE FROM SYSCAT.BUFFERPOOLS WHERE BPNAME LIKE 'BP_OFFICE_%' ORDER BY PAGESIZE"
+
+BPNAME         PAGESIZE
+-------------- --------
+BP_OFFICE_4K       4096
+BP_OFFICE_8K       8192
+BP_OFFICE_16K     16384
+BP_OFFICE_32K     32768
+
+  4 record(s) selected.
+
+2. 表領域（TS_OFFICE_4K / 8K / 16K / 32K）
+db2 "SELECT TBSPACE, PAGESIZE FROM SYSCAT.TABLESPACES WHERE TBSPACE LIKE 'TS_OFFICE_%' ORDER BY PAGESIZE"
+
+TBSPACE        PAGESIZE
+-------------- --------
+TS_OFFICE_4K       4096
+TS_OFFICE_8K       8192
+TS_OFFICE_16K     16384
+TS_OFFICE_32K     32768
+
+  4 record(s) selected.
+
+3. Spring Batchテーブル（6つ）
+db2 "SELECT TABNAME, TBSPACE FROM SYSCAT.TABLES WHERE TABSCHEMA = 'SEED_TEST' AND TABNAME LIKE 'BATCH_%' ORDER BY TABNAME"
+
+TABNAME                       TBSPACE
+----------------------------- -------------
+BATCH_JOB_EXECUTION           TS_OFFICE_32K
+BATCH_JOB_EXECUTION_CONTEXT   TS_OFFICE_16K
+BATCH_JOB_EXECUTION_PARAMS    TS_OFFICE_16K
+BATCH_JOB_INSTANCE            TS_OFFICE_4K
+BATCH_STEP_EXECUTION          TS_OFFICE_32K
+BATCH_STEP_EXECUTION_CONTEXT  TS_OFFICE_16K
+
+  6 record(s) selected.
+
+4. Spring Batchシーケンス（3つ）
+db2 "SELECT SEQNAME, START, INCREMENT FROM SYSCAT.SEQUENCES WHERE SEQSCHEMA = 'SEED_TEST' AND SEQNAME LIKE 'BATCH_%' ORDER BY SEQNAME"
+
+SEQNAME                   START  INCREMENT
+------------------------- ------ ---------
+BATCH_JOB_EXECUTION_SEQ       1.        1.
+BATCH_JOB_INSTANCE_SEQ        1.        1.
+BATCH_STEP_EXECUTION_SEQ      1.        1.
+
+  3 record(s) selected.
