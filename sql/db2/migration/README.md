@@ -1,43 +1,101 @@
-# STEP4 Migration assets (design/templates only)
+# DB移行アセット（PostgreSQL 18.6 → Db2 LUW 12.1.5.0）
 
-## Scope and provenance
-- 34 tables / 311 columns: 28 business tables and 6 Spring Batch tables.
-- Source: PostgreSQL 18.6 development database `office_order` / `public`, queried read-only on 2026-12-07; exact development count is 299 rows. This is not a production estimate.
-- Destination: Db2 Community Edition LUW 12.1.5.0 / `OFFICEOR`. The approved migration schema is still a placeholder.
-- Table and column inventory was read from the latest original-workspace `データ移行方式設計書.xlsx` and `テーブル定義書.xlsx`; all 311 documented names matched the live PostgreSQL catalog. Sequence mappings were loaded from the latest revised identity sheet (21 business IDs + 3 Batch sequences).
-- Nothing here was executed against Db2; no data was inserted; no existing source SQL, DDL, Java, or workbook was edited.
+## 1. 概要と対象スコープ
+本ディレクトリ（`migration/`）には、移行元（PostgreSQL 18.6）から移行先（Db2 LUW 12.1.5.0）へのデータ移行における **抽出（export）・投入（load）・検証（verify）** のためのSQLおよびテンプレート一式が格納されています。
 
-## PostgreSQL extraction
-- `export\tables\<table>.sql` are standalone SELECT-only queries with explicit column lists. The ordered key is the primary key; the Batch parameter table without a PK orders by all columns (duplicate full rows remain indistinguishable).
-- `export\01_export_all.psql` is the coherent CSV export wrapper. It uses one `REPEATABLE READ READ ONLY` transaction, pins text output to UTC and ISO YMD, and uses UTF-8 CSV with comma delimiter, quote/escape `"`, header, and the unquoted `\N` null marker. CSV quoting preserves non-NULL empty string as `""`.
-- `\copy` is a psql client meta-command that writes local files. It is not a server-side database write. The relative `data` directory must exist from current working directory. If running from `sql\migration\step4\export`, create its `data` subdirectory and use `psql -X -v ON_ERROR_STOP=1 -d office_order -f .\01_export_all.psql`. Resolve connection, output path, access controls and encryption outside this asset; do not put credentials in the command or files.
-- The psql script sets export session timezone UTC; TIMESTAMPTZ output is UTC and original offset is not preserved. TIMESTAMP WITHOUT TIME ZONE is not converted. JSONB is emitted as textual JSON; this is not a Db2 JSON feature conversion.
-- `export\00_source_counts.sql` and `01_source_catalog.sql` are read-only SQL, separate from psql CSV export.
+* **対象テーブル・列数**: 全34テーブル / 全311列（業務テーブル 28 ＋ Spring Batch 関連テーブル 6）
+* **採番・Sequence**: 全24件（業務ID 21列 ＋ Spring Batch 独立 Sequence 3本）
+* **開発環境基準データ**: 2026-12-07 時点の開発DBスナップショット（計299行 ※本番データ量の見積もり値ではありません）
+* **前提条件**:
+  * Db2 側の移行先スキーマ名は未承認のため、各SQL内ではプレースホルダー `<TARGET_SCHEMA>` としています。
+  * 本アセットのファイルはすべてテンプレート／設計資材であり、承認済みのDDL適用・テスト完了前に本番や既存環境へ直接実行しないでください。
 
-## Db2 load templates
-- `load\jdbc\insert\<table>.sql` contains explicit-column JDBC PreparedStatement with `?` markers. It is not executable by Db2 CLP.
-- `<TARGET_SCHEMA>` is unresolved. Target DDL/JCC version and binding rules need approval. The templates include source identity/serial values and rely on candidate Db2 BY DEFAULT behavior, not yet tested by JCC.
-- Bind SQL NULL with `setNull(index, targetSqlType)`; keep empty string separate. Do not silently truncate overlength values.
-- `load\identity\90_restart_candidates.sql` is non-runnable with placeholders. Non-empty restart candidate is target MAX(id)+1; empty table uses approved START value. Review and test only in isolated Db2 after the load plan.
-- The revised source-to-target mapping of 21 business IDs and 3 Spring Batch sequences is listed in `docs\db\データ型変換仕様書.xlsx` / `採番・Sequence`.
-- Never query `NEXT VALUE FOR` merely to inspect production sequence state; it advances state. The target checks read catalog attributes and MAX only.
+---
 
-## Transformations / unresolved rules
-- Numeric values map without rounding to same precision/scale DECIMAL candidates. Overflow or excess scale is a hard error.
-- SQL NULL stays NULL; empty string and trailing spaces stay distinct. CSV parser recognizes only the unquoted `\N` marker as NULL.
-- PostgreSQL TEXT and JSONB target DDL choices remain provisional. `product_review.body` and `orders.payment_instruction` have no development rows; do not treat 4000 as confirmed business maximum.
-- TIMESTAMPTZ is proposed UTC normalization then Db2 TIMESTAMP(6); source offsets are not retained. Verify Java/JCC and session timezone before production.
-- Eight Spring Batch timestamps differ: PostgreSQL 18.6 catalog precision 6 while the documented/Db2 Batch candidate is 9; resolve before finalizing.
-- Db2 special CHECK/index candidates, tablespaces and Batch DDL are not presumed integrated or verified. Known CHECK gap is 11 regex checks plus JSON-object check.
+## 2. ディレクトリ構成と各ファイルの用途
 
-## Verification
-- PostgreSQL scripts are read-only and wrapped in `BEGIN ... READ ONLY` / `ROLLBACK`.
-- Db2 files under `verify\db2` are SELECT-only templates; replace `<TARGET_SCHEMA>` first and verify syntax on Db2 LUW 12.1.5.0.
-- `verify\db2\rows\<table>.sql` retrieves target rows by explicit column list, ordered by PK where present. It uses uppercase unquoted Db2 identifiers to match the candidate DDL. Compare typed values against the PostgreSQL extraction query. `batch_job_execution_params` has no PK, so row order is unstable; compare as a multiset including duplicate multiplicity or use an approved staging ordinal.
-- Compare counts, NULL counts, PK duplicate groups, FK orphan counts, numeric summaries and row values. Row-level values need a cross-database comparator using canonical key + typed values; direct cross-server SQL connectivity is not assumed.
-- The typed comparator must preserve SQL NULL vs empty string vs trailing spaces, compare NUMERIC as exact decimals, TIMESTAMPTZ as UTC instants at approved precision, TIMESTAMP WITHOUT TIME ZONE as local date-time, and JSON structurally (not by raw JSON text alone).
-- JSON target validation is retrieved as text for application-side parsing because target JSON SQL capability is unverified.
-- Next-value tests consume state. Run only in isolated validation schema, not during read-only production verification.
+```text
+migration/
+├── README.md                                   # 本ドキュメント
+├── export/                                     # 1. 移行元（PostgreSQL）からの抽出・基準値取得
+│   ├── 00_source_counts.sql                    # 移行元の全34テーブル件数取得SQL
+│   ├── 01_source_catalog.sql                   # 移行元のカラム定義・シーケンス定義確認SQL
+│   ├── 01_export_all.psql                      # psql用 一括CSV出力スクリプト
+│   └── tables/<table>.sql                      # テーブル単体の抽出用SELECT文（34ファイル）
+├── load/                                       # 2. 移行先（Db2）へのデータ投入・採番同期
+│   ├── identity/
+│   │   └── 90_restart_candidates.sql           # 採番値再開（RESTART WITH）候補SQL（24件）
+│   └── jdbc/
+│       ├── README.md                           # JDBC投入テンプレート利用時の注意事項
+│       └── insert/<table>.sql                  # JDBC PreparedStatement用 INSERTテンプレート（34ファイル）
+└── verify/                                     # 3. 移行前後のデータ照合・整合性検証
+    ├── postgresql/                             # 移行元（PostgreSQL）側の事前検証・基準値取得
+    │   ├── 10_null_counts.sql                  # 全311列のNULL件数算出
+    │   ├── 11_pk_duplicates.sql                # 主キー重複グループ数チェック
+    │   ├── 12_fk_orphans.sql                   # 外部キー参照切れ（孤児行）件数チェック
+    │   ├── 13_numeric_summaries.sql            # 金額・数量などNUMERIC列の最小/最大/合計値算出
+    │   └── 14_jsonb_check.sql                  # orders.payment_instruction（JSONB列）の事前検証
+    └── db2/                                    # 移行先（Db2）側の事後検証・移行元との突合
+        ├── 20_target_counts.sql                # 全34テーブル件数取得（00_source_countsと突合）
+        ├── 21_target_null_counts.sql           # 全311列のNULL件数算出（10_null_countsと突合）
+        ├── 22_pk_duplicates.sql                # 主キー重複グループ数チェック
+        ├── 23_fk_orphans.sql                   # 外部キー参照切れ（孤児行）件数チェック
+        ├── 24_numeric_summaries.sql            # DECIMAL列の最小/最大/合計値算出（13_numeric_summariesと突合）
+        ├── 25_identity_catalog.sql             # Db2カタログ上のIDENTITY列定義確認
+        ├── 26_identity_max_values.sql          # 採番対象24テーブルの最大ID（MAX）取得
+        ├── 27_json_values_for_application_validation.sql # アプリ側JSONパーサー検証用の値抽出
+        └── rows/<table>.sql                    # テーブル単体の全列取得SELECT文（34ファイル・行単位突合用）
+```
 
-## Safe execution boundary
-These assets are preparation only. This task did not run extraction, Db2 DDL, Db2 INSERT, identity restart, or application ETL. Do not use templates until DDL integration, target schema, data retention rules, and Db2/JCC tests are approved.
+---
+
+## 3. フェーズ別の詳細説明と実行方法
+
+### フェーズ1：`export/`（移行元 PostgreSQL からの抽出）
+移行元データはすべて読み取り専用トランザクション（`BEGIN TRANSACTION READ ONLY`）で参照します。
+
+* **`00_source_counts.sql` / `01_source_catalog.sql`**
+  * 移行前のレコード数およびカタログ・シーケンスの現在値を取得する読み取り専用SQLです。
+* **`01_export_all.psql`**
+  * `psql` クライアントの `\copy` メタコマンドを使用し、全34テーブルを `data/<table>.csv` へ一括出力します。
+  * **出力仕様**: 単一の `REPEATABLE READ READ ONLY` トランザクション内で実行し、文字コードは `UTF-8`、タイムゾーンは `UTC` 固定、NULLマーカーは引用符なしの `\N`（空文字は `""` と区別）で出力します。
+  * **実行例**:
+    ```bash
+    mkdir -p data
+    psql -X -v ON_ERROR_STOP=1 -d office_order -f ./01_export_all.psql
+    ```
+    ※ 接続情報（ホスト・ユーザー・パスワード）はファイルやコマンド引数に直接記述せず、環境変数や `.pgpass` 等で管理してください。
+* **`tables/<table>.sql`**（34ファイル）
+  * 各テーブルを主キー順（PKのない `batch_job_execution_params` は全列順）に全列明示で取得するスタンドアロンSQLです。
+
+---
+
+### フェーズ2：`load/`（移行先 Db2 への投入・採番同期）
+
+* **`jdbc/insert/<table>.sql`**（34ファイル）
+  * Java / JDBC の `PreparedStatement` から実行するための `INSERT` テンプレートです。バインド変数 `?` を使用しているため、Db2 コマンドライン（CLP）からは直接実行できません。
+  * `IDENTITY` / `BIGSERIAL` 列の元IDも含め全列を明示指定しています（Db2 側 `GENERATED BY DEFAULT` 設定での投入を前提としています）。
+  * **実装時の注意**:
+    * SQL の `NULL` は空文字と区別し、`setNull(index, targetSqlType)` でバインドしてください。
+    * 桁あふれや文字列長超過時は暗黙の切り捨てを行わず、エラーとして検知してください。
+* **`identity/90_restart_candidates.sql`**
+  * データ投入完了後、かつ **業務アプリおよび Spring Batch の書き込み処理が完全に停止している状態** で実行する採番再開SQL（24件）です。
+  * `<TARGET_SCHEMA>` と `<RESTART_VALUE>` を置換して実行します。
+    * レコードが存在するテーブル：`26_identity_max_values.sql` で取得した `MAX(id) + 1`
+    * 空テーブル：承認済みの開始値（`START` 値）
+  * **注意**: 本番環境でシーケンスの現在値を確認する目的で `NEXT VALUE FOR` を実行しないでください（シーケンス値が進行してしまいます）。
+
+---
+
+### フェーズ3：`verify/`（移行前後のデータ検証・突合）
+
+* **移行元検証（`verify/postgresql/10〜14`）**
+  * 移行元の健全性確認（PK重複 0件・FK孤児行 0件）および突合用の基準値（件数・NULL数・数値サマリ・JSONB件数）を取得します。
+* **移行先検証（`verify/db2/20〜27`）**
+  * すべてのSQLで `<TARGET_SCHEMA>` を承認済みスキーマ名に置換したうえで実行し、移行元の結果と突合します。
+  * **`24_numeric_summaries.sql`**: 金額・単価・税額（`DECIMAL`）に丸め誤差や桁落ちが発生していないかを検証します。
+  * **`27_json_values_for_application_validation.sql`**: Db2 側の JSON 述語に依存せず、`ORDERS.PAYMENT_INSTRUCTION` の非NULL値を抽出して Java アプリ側の JSON パーサーで構文検証を行うために使用します。
+* **行単位突合（`verify/db2/rows/<table>.sql`）**
+  * `export/tables/<table>.sql` の抽出結果と突き合わせ、全34テーブル・全行の値が型レベルで一致しているか検証します。
+  * 比較時は `SQL NULL`・空文字・末尾スペースを区別し、`NUMERIC` は厳密な10進数、`TIMESTAMPTZ` は承認精度でのUTC時刻、JSONは文字列ではなく構造として比較してください。
+  * `batch_job_execution_params` には主キーが存在しないため、行順序に依存しないマルチセット（重複度を含む集合）として比較してください。
