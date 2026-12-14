@@ -1,0 +1,3 @@
+-- Compare typed values with the corresponding PostgreSQL export query; this is a read-only template.
+-- Replace <TARGET_SCHEMA> only after schema approval.
+SELECT RECOMMENDATION_DATE, SOURCE_PRODUCT_ID, RANK, RECOMMENDED_PRODUCT_ID, SCORE, CREATED_AT, UPDATED_AT FROM <TARGET_SCHEMA>.RECOMMENDED_RELATED_PRODUCTS ORDER BY RECOMMENDATION_DATE, SOURCE_PRODUCT_ID, RANK;
