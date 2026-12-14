@@ -1,0 +1,3 @@
+-- Compare typed values with the corresponding PostgreSQL export query; this is a read-only template.
+-- Replace <TARGET_SCHEMA> only after schema approval.
+SELECT INQUIRY_ID, MEMBER_ID, COMPANY_NAME, DEPARTMENT_NAME, LAST_NAME, FIRST_NAME, EMAIL, PHONE, INQUIRY_TYPE, ORDER_PHASE, PRODUCT_NAME, PRODUCT_CODE, MESSAGE, CREATED_AT, UPDATED_AT FROM <TARGET_SCHEMA>.INQUIRIES ORDER BY INQUIRY_ID;
