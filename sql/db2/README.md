@@ -70,7 +70,7 @@ db2 -stvf 07_other_business.sql
 - announcements.body
 - orders.payment_instruction
 
-特に `orders.payment_instruction` は確定済みのADD-01対象です。UTF-8・最大4バイト換算とフェーズ3行サイズ検証に基づき、関連テーブルは32Kへ割り当てます。
+DDL上、4列すべて `VARCHAR(4000 CODEUNITS32)` です。`orders.payment_instruction` は確定済みのADD-01対象です。UTF-8・最大4バイト換算とフェーズ3行サイズ検証に基づき、関連テーブルは32Kへ割り当てます。DDL型は反映済みですが、本番データの最大文字長とJDBC/JCC投入動作は別途確認してください。
 
 ## TIMESTAMP方針
 
