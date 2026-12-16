@@ -18,6 +18,7 @@
 migration/
 ├── README.md                                   # 本ドキュメント
 ├── export/                                     # 1. 移行元（PostgreSQL）からの抽出・基準値取得
+│   ├── README.md                               # PostgreSQLデータ取得の実行手順
 │   ├── 00_source_counts.sql                    # 移行元の全34テーブル件数取得SQL
 │   ├── 01_source_catalog.sql                   # 移行元のカラム定義・シーケンス定義確認SQL
 │   ├── 01_export_all.psql                      # psql用 一括CSV出力スクリプト
@@ -53,6 +54,8 @@ migration/
 
 ### フェーズ1：`export/`（移行元 PostgreSQL からの抽出）
 移行元データはすべて読み取り専用トランザクション（`BEGIN TRANSACTION READ ONLY`）で参照します。
+
+* **`export/README.md`** に、接続情報の安全な管理、件数・カタログ取得、一括CSV出力、出力後確認、エラー対応の手順を記載しています。
 
 * **`00_source_counts.sql` / `01_source_catalog.sql`**
   * 移行前のレコード数およびカタログ・シーケンスの現在値を取得する読み取り専用SQLです。

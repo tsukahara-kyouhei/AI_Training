@@ -1,0 +1,335 @@
+public|announcements|1|announcement_id|bigint|pg_catalog|int8|||||64|2|0||||NO||YES|ALWAYS|1|1|9223372036854775807|1|NO|NEVER|||
+public|announcements|2|title|character varying|pg_catalog|varchar|||200|800|||||||NO||NO||||||NO|NEVER|||
+public|announcements|3|summary|character varying|pg_catalog|varchar|||255|1020|||||||NO||NO||||||NO|NEVER|||
+public|announcements|4|body|text|pg_catalog|text||||1073741824|||||||YES||NO||||||NO|NEVER|||
+public|announcements|5|published_start_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO||NO||||||NO|NEVER|||
+public|announcements|6|published_end_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||YES||NO||||||NO|NEVER|||
+public|announcements|7|is_active|boolean|pg_catalog|bool|||||||||||NO|true|NO||||||NO|NEVER|||
+public|announcements|8|created_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|announcements|9|updated_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|batch_job_execution|1|job_execution_id|bigint|pg_catalog|int8|||||64|2|0||||NO||NO||||||NO|NEVER|||
+public|batch_job_execution|2|version|bigint|pg_catalog|int8|||||64|2|0||||YES||NO||||||NO|NEVER|||
+public|batch_job_execution|3|job_instance_id|bigint|pg_catalog|int8|||||64|2|0||||NO||NO||||||NO|NEVER|||
+public|batch_job_execution|4|create_time|timestamp without time zone|pg_catalog|timestamp||||||||6|||NO||NO||||||NO|NEVER|||
+public|batch_job_execution|5|start_time|timestamp without time zone|pg_catalog|timestamp||||||||6|||YES||NO||||||NO|NEVER|||
+public|batch_job_execution|6|end_time|timestamp without time zone|pg_catalog|timestamp||||||||6|||YES||NO||||||NO|NEVER|||
+public|batch_job_execution|7|status|character varying|pg_catalog|varchar|||10|40|||||||YES||NO||||||NO|NEVER|||
+public|batch_job_execution|8|exit_code|character varying|pg_catalog|varchar|||2500|10000|||||||YES||NO||||||NO|NEVER|||
+public|batch_job_execution|9|exit_message|character varying|pg_catalog|varchar|||2500|10000|||||||YES||NO||||||NO|NEVER|||
+public|batch_job_execution|10|last_updated|timestamp without time zone|pg_catalog|timestamp||||||||6|||YES||NO||||||NO|NEVER|||
+public|batch_job_execution_context|1|job_execution_id|bigint|pg_catalog|int8|||||64|2|0||||NO||NO||||||NO|NEVER|||
+public|batch_job_execution_context|2|short_context|character varying|pg_catalog|varchar|||2500|10000|||||||NO||NO||||||NO|NEVER|||
+public|batch_job_execution_context|3|serialized_context|text|pg_catalog|text||||1073741824|||||||YES||NO||||||NO|NEVER|||
+public|batch_job_execution_params|1|job_execution_id|bigint|pg_catalog|int8|||||64|2|0||||NO||NO||||||NO|NEVER|||
+public|batch_job_execution_params|2|parameter_name|character varying|pg_catalog|varchar|||100|400|||||||NO||NO||||||NO|NEVER|||
+public|batch_job_execution_params|3|parameter_type|character varying|pg_catalog|varchar|||100|400|||||||NO||NO||||||NO|NEVER|||
+public|batch_job_execution_params|4|parameter_value|character varying|pg_catalog|varchar|||2500|10000|||||||YES||NO||||||NO|NEVER|||
+public|batch_job_execution_params|5|identifying|character|pg_catalog|bpchar|||1|4|||||||NO||NO||||||NO|NEVER|||
+public|batch_job_instance|1|job_instance_id|bigint|pg_catalog|int8|||||64|2|0||||NO||NO||||||NO|NEVER|||
+public|batch_job_instance|2|version|bigint|pg_catalog|int8|||||64|2|0||||YES||NO||||||NO|NEVER|||
+public|batch_job_instance|3|job_name|character varying|pg_catalog|varchar|||100|400|||||||NO||NO||||||NO|NEVER|||
+public|batch_job_instance|4|job_key|character varying|pg_catalog|varchar|||32|128|||||||NO||NO||||||NO|NEVER|||
+public|batch_step_execution|1|step_execution_id|bigint|pg_catalog|int8|||||64|2|0||||NO||NO||||||NO|NEVER|||
+public|batch_step_execution|2|version|bigint|pg_catalog|int8|||||64|2|0||||NO||NO||||||NO|NEVER|||
+public|batch_step_execution|3|step_name|character varying|pg_catalog|varchar|||100|400|||||||NO||NO||||||NO|NEVER|||
+public|batch_step_execution|4|job_execution_id|bigint|pg_catalog|int8|||||64|2|0||||NO||NO||||||NO|NEVER|||
+public|batch_step_execution|5|create_time|timestamp without time zone|pg_catalog|timestamp||||||||6|||NO||NO||||||NO|NEVER|||
+public|batch_step_execution|6|start_time|timestamp without time zone|pg_catalog|timestamp||||||||6|||YES||NO||||||NO|NEVER|||
+public|batch_step_execution|7|end_time|timestamp without time zone|pg_catalog|timestamp||||||||6|||YES||NO||||||NO|NEVER|||
+public|batch_step_execution|8|status|character varying|pg_catalog|varchar|||10|40|||||||YES||NO||||||NO|NEVER|||
+public|batch_step_execution|9|commit_count|bigint|pg_catalog|int8|||||64|2|0||||YES||NO||||||NO|NEVER|||
+public|batch_step_execution|10|read_count|bigint|pg_catalog|int8|||||64|2|0||||YES||NO||||||NO|NEVER|||
+public|batch_step_execution|11|filter_count|bigint|pg_catalog|int8|||||64|2|0||||YES||NO||||||NO|NEVER|||
+public|batch_step_execution|12|write_count|bigint|pg_catalog|int8|||||64|2|0||||YES||NO||||||NO|NEVER|||
+public|batch_step_execution|13|read_skip_count|bigint|pg_catalog|int8|||||64|2|0||||YES||NO||||||NO|NEVER|||
+public|batch_step_execution|14|write_skip_count|bigint|pg_catalog|int8|||||64|2|0||||YES||NO||||||NO|NEVER|||
+public|batch_step_execution|15|process_skip_count|bigint|pg_catalog|int8|||||64|2|0||||YES||NO||||||NO|NEVER|||
+public|batch_step_execution|16|rollback_count|bigint|pg_catalog|int8|||||64|2|0||||YES||NO||||||NO|NEVER|||
+public|batch_step_execution|17|exit_code|character varying|pg_catalog|varchar|||2500|10000|||||||YES||NO||||||NO|NEVER|||
+public|batch_step_execution|18|exit_message|character varying|pg_catalog|varchar|||2500|10000|||||||YES||NO||||||NO|NEVER|||
+public|batch_step_execution|19|last_updated|timestamp without time zone|pg_catalog|timestamp||||||||6|||YES||NO||||||NO|NEVER|||
+public|batch_step_execution_context|1|step_execution_id|bigint|pg_catalog|int8|||||64|2|0||||NO||NO||||||NO|NEVER|||
+public|batch_step_execution_context|2|short_context|character varying|pg_catalog|varchar|||2500|10000|||||||NO||NO||||||NO|NEVER|||
+public|batch_step_execution_context|3|serialized_context|text|pg_catalog|text||||1073741824|||||||YES||NO||||||NO|NEVER|||
+public|chair_functions|1|function_id|bigint|pg_catalog|int8|||||64|2|0||||NO||YES|ALWAYS|1|1|9223372036854775807|1|NO|NEVER|||
+public|chair_functions|2|display_name|character varying|pg_catalog|varchar|||100|400|||||||NO||NO||||||NO|NEVER|||
+public|chair_functions|3|sort_order|integer|pg_catalog|int4|||||32|2|0||||NO|0|NO||||||NO|NEVER|||
+public|chair_functions|4|is_active|boolean|pg_catalog|bool|||||||||||NO|true|NO||||||NO|NEVER|||
+public|chair_functions|5|created_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|chair_functions|6|updated_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|chair_materials|1|material_id|bigint|pg_catalog|int8|||||64|2|0||||NO||YES|ALWAYS|1|1|9223372036854775807|1|NO|NEVER|||
+public|chair_materials|2|display_name|character varying|pg_catalog|varchar|||100|400|||||||NO||NO||||||NO|NEVER|||
+public|chair_materials|3|sort_order|integer|pg_catalog|int4|||||32|2|0||||NO|0|NO||||||NO|NEVER|||
+public|chair_materials|4|is_active|boolean|pg_catalog|bool|||||||||||NO|true|NO||||||NO|NEVER|||
+public|chair_materials|5|created_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|chair_materials|6|updated_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|chair_tastes|1|taste_id|bigint|pg_catalog|int8|||||64|2|0||||NO||YES|ALWAYS|1|1|9223372036854775807|1|NO|NEVER|||
+public|chair_tastes|2|display_name|character varying|pg_catalog|varchar|||100|400|||||||NO||NO||||||NO|NEVER|||
+public|chair_tastes|3|sort_order|integer|pg_catalog|int4|||||32|2|0||||NO|0|NO||||||NO|NEVER|||
+public|chair_tastes|4|is_active|boolean|pg_catalog|bool|||||||||||NO|true|NO||||||NO|NEVER|||
+public|chair_tastes|5|created_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|chair_tastes|6|updated_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|colors|1|color_id|bigint|pg_catalog|int8|||||64|2|0||||NO||YES|ALWAYS|1|1|9223372036854775807|1|NO|NEVER|||
+public|colors|2|color_name|character varying|pg_catalog|varchar|||40|160|||||||NO||NO||||||NO|NEVER|||
+public|colors|3|color_code|character|pg_catalog|bpchar|||7|28|||||||NO||NO||||||NO|NEVER|||
+public|colors|4|swatch_type|character varying|pg_catalog|varchar|||32|128|||||||NO|'solid'::character varying|NO||||||NO|NEVER|||
+public|colors|5|sort_order|integer|pg_catalog|int4|||||32|2|0||||NO|0|NO||||||NO|NEVER|||
+public|colors|6|is_active|boolean|pg_catalog|bool|||||||||||NO|true|NO||||||NO|NEVER|||
+public|colors|7|created_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|colors|8|updated_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|coupons|1|coupon_id|bigint|pg_catalog|int8|||||64|2|0||||NO|nextval('coupons_coupon_id_seq'::regclass)|NO||||||NO|NEVER|||
+public|coupons|2|coupon_code|character varying|pg_catalog|varchar|||50|200|||||||NO||NO||||||NO|NEVER|||
+public|coupons|3|discount_type|character varying|pg_catalog|varchar|||10|40|||||||NO||NO||||||NO|NEVER|||
+public|coupons|4|discount_value|numeric|pg_catalog|numeric|||||10|10|2||||NO||NO||||||NO|NEVER|||
+public|coupons|5|valid_from|timestamp without time zone|pg_catalog|timestamp||||||||6|||NO||NO||||||NO|NEVER|||
+public|coupons|6|valid_to|timestamp without time zone|pg_catalog|timestamp||||||||6|||NO||NO||||||NO|NEVER|||
+public|coupons|7|min_purchase_amount|numeric|pg_catalog|numeric|||||10|10|2||||NO|0|NO||||||NO|NEVER|||
+public|coupons|8|usage_limit|integer|pg_catalog|int4|||||32|2|0||||NO|1|NO||||||NO|NEVER|||
+public|coupons|9|is_active|boolean|pg_catalog|bool|||||||||||NO|true|NO||||||NO|NEVER|||
+public|coupons|10|created_at|timestamp without time zone|pg_catalog|timestamp||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|coupons|11|updated_at|timestamp without time zone|pg_catalog|timestamp||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|desk_tastes|1|taste_id|bigint|pg_catalog|int8|||||64|2|0||||NO||YES|ALWAYS|1|1|9223372036854775807|1|NO|NEVER|||
+public|desk_tastes|2|display_name|character varying|pg_catalog|varchar|||100|400|||||||NO||NO||||||NO|NEVER|||
+public|desk_tastes|3|sort_order|integer|pg_catalog|int4|||||32|2|0||||NO|0|NO||||||NO|NEVER|||
+public|desk_tastes|4|is_active|boolean|pg_catalog|bool|||||||||||NO|true|NO||||||NO|NEVER|||
+public|desk_tastes|5|created_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|desk_tastes|6|updated_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|desk_top_shapes|1|top_shape_id|bigint|pg_catalog|int8|||||64|2|0||||NO||YES|ALWAYS|1|1|9223372036854775807|1|NO|NEVER|||
+public|desk_top_shapes|2|display_name|character varying|pg_catalog|varchar|||100|400|||||||NO||NO||||||NO|NEVER|||
+public|desk_top_shapes|3|sort_order|integer|pg_catalog|int4|||||32|2|0||||NO|0|NO||||||NO|NEVER|||
+public|desk_top_shapes|4|is_active|boolean|pg_catalog|bool|||||||||||NO|true|NO||||||NO|NEVER|||
+public|desk_top_shapes|5|created_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|desk_top_shapes|6|updated_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|inquiries|1|inquiry_id|bigint|pg_catalog|int8|||||64|2|0||||NO||YES|ALWAYS|1|1|9223372036854775807|1|NO|NEVER|||
+public|inquiries|2|member_id|bigint|pg_catalog|int8|||||64|2|0||||YES||NO||||||NO|NEVER|||
+public|inquiries|3|company_name|character varying|pg_catalog|varchar|||120|480|||||||YES||NO||||||NO|NEVER|||
+public|inquiries|4|department_name|character varying|pg_catalog|varchar|||120|480|||||||YES||NO||||||NO|NEVER|||
+public|inquiries|5|last_name|character varying|pg_catalog|varchar|||50|200|||||||NO||NO||||||NO|NEVER|||
+public|inquiries|6|first_name|character varying|pg_catalog|varchar|||50|200|||||||NO||NO||||||NO|NEVER|||
+public|inquiries|7|email|character varying|pg_catalog|varchar|||254|1016|||||||NO||NO||||||NO|NEVER|||
+public|inquiries|8|phone|character varying|pg_catalog|varchar|||12|48|||||||YES||NO||||||NO|NEVER|||
+public|inquiries|9|inquiry_type|character varying|pg_catalog|varchar|||20|80|||||||NO||NO||||||NO|NEVER|||
+public|inquiries|10|order_phase|character varying|pg_catalog|varchar|||20|80|||||||NO||NO||||||NO|NEVER|||
+public|inquiries|11|product_name|character varying|pg_catalog|varchar|||255|1020|||||||YES||NO||||||NO|NEVER|||
+public|inquiries|12|product_code|character varying|pg_catalog|varchar|||32|128|||||||YES||NO||||||NO|NEVER|||
+public|inquiries|13|message|character varying|pg_catalog|varchar|||1000|4000|||||||NO||NO||||||NO|NEVER|||
+public|inquiries|14|created_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|inquiries|15|updated_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|member_additional_addresses|1|member_address_id|bigint|pg_catalog|int8|||||64|2|0||||NO||YES|ALWAYS|1|1|9223372036854775807|1|NO|NEVER|||
+public|member_additional_addresses|2|member_id|bigint|pg_catalog|int8|||||64|2|0||||NO||NO||||||NO|NEVER|||
+public|member_additional_addresses|3|last_name|character varying|pg_catalog|varchar|||50|200|||||||NO||NO||||||NO|NEVER|||
+public|member_additional_addresses|4|first_name|character varying|pg_catalog|varchar|||50|200|||||||NO||NO||||||NO|NEVER|||
+public|member_additional_addresses|5|last_name_kana|character varying|pg_catalog|varchar|||50|200|||||||NO||NO||||||NO|NEVER|||
+public|member_additional_addresses|6|first_name_kana|character varying|pg_catalog|varchar|||50|200|||||||NO||NO||||||NO|NEVER|||
+public|member_additional_addresses|7|company_name|character varying|pg_catalog|varchar|||120|480|||||||YES||NO||||||NO|NEVER|||
+public|member_additional_addresses|8|department_name|character varying|pg_catalog|varchar|||120|480|||||||YES||NO||||||NO|NEVER|||
+public|member_additional_addresses|9|postal_code|character|pg_catalog|bpchar|||7|28|||||||NO||NO||||||NO|NEVER|||
+public|member_additional_addresses|10|prefecture|character varying|pg_catalog|varchar|||20|80|||||||NO||NO||||||NO|NEVER|||
+public|member_additional_addresses|11|city|character varying|pg_catalog|varchar|||120|480|||||||NO||NO||||||NO|NEVER|||
+public|member_additional_addresses|12|address_line|character varying|pg_catalog|varchar|||255|1020|||||||NO||NO||||||NO|NEVER|||
+public|member_additional_addresses|13|delivery_floor|integer|pg_catalog|int4|||||32|2|0||||NO||NO||||||NO|NEVER|||
+public|member_additional_addresses|14|has_elevator|boolean|pg_catalog|bool|||||||||||NO||NO||||||NO|NEVER|||
+public|member_additional_addresses|15|daytime_phone|character varying|pg_catalog|varchar|||12|48|||||||NO||NO||||||NO|NEVER|||
+public|member_additional_addresses|16|fax|character varying|pg_catalog|varchar|||12|48|||||||YES||NO||||||NO|NEVER|||
+public|member_additional_addresses|17|created_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|member_additional_addresses|18|updated_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|member_coupon_usage|1|usage_id|bigint|pg_catalog|int8|||||64|2|0||||NO|nextval('member_coupon_usage_usage_id_seq'::regclass)|NO||||||NO|NEVER|||
+public|member_coupon_usage|2|member_id|bigint|pg_catalog|int8|||||64|2|0||||NO||NO||||||NO|NEVER|||
+public|member_coupon_usage|3|coupon_id|bigint|pg_catalog|int8|||||64|2|0||||NO||NO||||||NO|NEVER|||
+public|member_coupon_usage|4|usage_count|integer|pg_catalog|int4|||||32|2|0||||NO|0|NO||||||NO|NEVER|||
+public|member_coupon_usage|5|last_used_at|timestamp without time zone|pg_catalog|timestamp||||||||6|||YES||NO||||||NO|NEVER|||
+public|member_coupon_usage|6|created_at|timestamp without time zone|pg_catalog|timestamp||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|member_coupon_usage|7|updated_at|timestamp without time zone|pg_catalog|timestamp||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|member_favorites|1|member_id|bigint|pg_catalog|int8|||||64|2|0||||NO||NO||||||NO|NEVER|||
+public|member_favorites|2|product_id|bigint|pg_catalog|int8|||||64|2|0||||NO||NO||||||NO|NEVER|||
+public|member_favorites|3|created_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|member_favorites|4|updated_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|members|1|member_id|bigint|pg_catalog|int8|||||64|2|0||||NO||YES|ALWAYS|1|1|9223372036854775807|1|NO|NEVER|||
+public|members|2|personal_or_corporate|character varying|pg_catalog|varchar|||10|40|||||||NO||NO||||||NO|NEVER|||
+public|members|3|last_name|character varying|pg_catalog|varchar|||50|200|||||||NO||NO||||||NO|NEVER|||
+public|members|4|first_name|character varying|pg_catalog|varchar|||50|200|||||||NO||NO||||||NO|NEVER|||
+public|members|5|last_name_kana|character varying|pg_catalog|varchar|||50|200|||||||NO||NO||||||NO|NEVER|||
+public|members|6|first_name_kana|character varying|pg_catalog|varchar|||50|200|||||||NO||NO||||||NO|NEVER|||
+public|members|7|company_name|character varying|pg_catalog|varchar|||120|480|||||||YES||NO||||||NO|NEVER|||
+public|members|8|department_name|character varying|pg_catalog|varchar|||120|480|||||||YES||NO||||||NO|NEVER|||
+public|members|9|email|character varying|pg_catalog|varchar|||254|1016|||||||NO||NO||||||NO|NEVER|||
+public|members|10|gender|character varying|pg_catalog|varchar|||10|40|||||||NO||NO||||||NO|NEVER|||
+public|members|11|anniversary_date|date|pg_catalog|date||||||||0|||NO||NO||||||NO|NEVER|||
+public|members|12|password_hash|character varying|pg_catalog|varchar|||255|1020|||||||NO||NO||||||NO|NEVER|||
+public|members|13|newsletter_opt_in|boolean|pg_catalog|bool|||||||||||NO|false|NO||||||NO|NEVER|||
+public|members|14|postal_code|character|pg_catalog|bpchar|||7|28|||||||NO||NO||||||NO|NEVER|||
+public|members|15|prefecture|character varying|pg_catalog|varchar|||20|80|||||||NO||NO||||||NO|NEVER|||
+public|members|16|city|character varying|pg_catalog|varchar|||120|480|||||||NO||NO||||||NO|NEVER|||
+public|members|17|address_line|character varying|pg_catalog|varchar|||255|1020|||||||NO||NO||||||NO|NEVER|||
+public|members|18|delivery_floor|integer|pg_catalog|int4|||||32|2|0||||NO||NO||||||NO|NEVER|||
+public|members|19|has_elevator|boolean|pg_catalog|bool|||||||||||NO||NO||||||NO|NEVER|||
+public|members|20|daytime_phone|character varying|pg_catalog|varchar|||12|48|||||||NO||NO||||||NO|NEVER|||
+public|members|21|fax|character varying|pg_catalog|varchar|||12|48|||||||YES||NO||||||NO|NEVER|||
+public|members|22|member_status|character varying|pg_catalog|varchar|||10|40|||||||NO|'active'::character varying|NO||||||NO|NEVER|||
+public|members|23|withdrawn_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||YES||NO||||||NO|NEVER|||
+public|members|24|created_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|members|25|updated_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|order_items|1|order_item_id|bigint|pg_catalog|int8|||||64|2|0||||NO||YES|ALWAYS|1|1|9223372036854775807|1|NO|NEVER|||
+public|order_items|2|order_id|bigint|pg_catalog|int8|||||64|2|0||||NO||NO||||||NO|NEVER|||
+public|order_items|3|product_code|character varying|pg_catalog|varchar|||32|128|||||||NO||NO||||||NO|NEVER|||
+public|order_items|4|product_name|character varying|pg_catalog|varchar|||255|1020|||||||NO||NO||||||NO|NEVER|||
+public|order_items|5|color_name|character varying|pg_catalog|varchar|||40|160|||||||NO||NO||||||NO|NEVER|||
+public|order_items|6|unit_price|numeric|pg_catalog|numeric|||||12|10|0||||NO|0|NO||||||NO|NEVER|||
+public|order_items|7|quantity|integer|pg_catalog|int4|||||32|2|0||||NO|1|NO||||||NO|NEVER|||
+public|order_items|8|line_subtotal|numeric|pg_catalog|numeric|||||12|10|0||||NO|0|NO||||||NO|NEVER|||
+public|order_items|9|line_tax_amount|numeric|pg_catalog|numeric|||||12|10|0||||NO|0|NO||||||NO|NEVER|||
+public|order_items|10|line_total_amount|numeric|pg_catalog|numeric|||||12|10|0||||NO|0|NO||||||NO|NEVER|||
+public|order_items|11|assembly_available|boolean|pg_catalog|bool|||||||||||NO|false|NO||||||NO|NEVER|||
+public|order_items|12|assembly_fee|numeric|pg_catalog|numeric|||||12|10|0||||NO|0|NO||||||NO|NEVER|||
+public|order_items|13|created_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|order_items|14|updated_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|order_number_counters|1|order_date|date|pg_catalog|date||||||||0|||NO||NO||||||NO|NEVER|||
+public|order_number_counters|2|last_sequence|integer|pg_catalog|int4|||||32|2|0||||NO||NO||||||NO|NEVER|||
+public|order_number_counters|3|created_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|order_number_counters|4|updated_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|order_status_histories|1|order_status_history_id|bigint|pg_catalog|int8|||||64|2|0||||NO||YES|ALWAYS|1|1|9223372036854775807|1|NO|NEVER|||
+public|order_status_histories|2|order_id|bigint|pg_catalog|int8|||||64|2|0||||NO||NO||||||NO|NEVER|||
+public|order_status_histories|3|status|character varying|pg_catalog|varchar|||20|80|||||||NO||NO||||||NO|NEVER|||
+public|order_status_histories|4|changed_by_system|character varying|pg_catalog|varchar|||40|160|||||||NO||NO||||||NO|NEVER|||
+public|order_status_histories|5|changed_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|orders|1|order_id|bigint|pg_catalog|int8|||||64|2|0||||NO||YES|ALWAYS|1|1|9223372036854775807|1|NO|NEVER|||
+public|orders|2|order_number|character varying|pg_catalog|varchar|||20|80|||||||NO||NO||||||NO|NEVER|||
+public|orders|3|order_datetime|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|orders|4|order_status|character varying|pg_catalog|varchar|||20|80|||||||NO|'received'::character varying|NO||||||NO|NEVER|||
+public|orders|5|customer_type|character varying|pg_catalog|varchar|||10|40|||||||NO||NO||||||NO|NEVER|||
+public|orders|6|personal_or_corporate|character varying|pg_catalog|varchar|||10|40|||||||NO||NO||||||NO|NEVER|||
+public|orders|7|member_id|bigint|pg_catalog|int8|||||64|2|0||||YES||NO||||||NO|NEVER|||
+public|orders|8|customer_last_name|character varying|pg_catalog|varchar|||50|200|||||||NO||NO||||||NO|NEVER|||
+public|orders|9|customer_first_name|character varying|pg_catalog|varchar|||50|200|||||||NO||NO||||||NO|NEVER|||
+public|orders|10|customer_last_name_kana|character varying|pg_catalog|varchar|||50|200|||||||NO||NO||||||NO|NEVER|||
+public|orders|11|customer_first_name_kana|character varying|pg_catalog|varchar|||50|200|||||||NO||NO||||||NO|NEVER|||
+public|orders|12|company_name|character varying|pg_catalog|varchar|||120|480|||||||YES||NO||||||NO|NEVER|||
+public|orders|13|department_name|character varying|pg_catalog|varchar|||120|480|||||||YES||NO||||||NO|NEVER|||
+public|orders|14|customer_email|character varying|pg_catalog|varchar|||254|1016|||||||NO||NO||||||NO|NEVER|||
+public|orders|15|daytime_phone|character varying|pg_catalog|varchar|||12|48|||||||NO||NO||||||NO|NEVER|||
+public|orders|16|shipping_fax|character varying|pg_catalog|varchar|||12|48|||||||YES||NO||||||NO|NEVER|||
+public|orders|17|shipping_postal_code|character|pg_catalog|bpchar|||7|28|||||||NO||NO||||||NO|NEVER|||
+public|orders|18|shipping_prefecture|character varying|pg_catalog|varchar|||20|80|||||||NO||NO||||||NO|NEVER|||
+public|orders|19|shipping_city|character varying|pg_catalog|varchar|||120|480|||||||NO||NO||||||NO|NEVER|||
+public|orders|20|shipping_address_line|character varying|pg_catalog|varchar|||255|1020|||||||NO||NO||||||NO|NEVER|||
+public|orders|21|shipping_floor|integer|pg_catalog|int4|||||32|2|0||||NO||NO||||||NO|NEVER|||
+public|orders|22|shipping_has_elevator|boolean|pg_catalog|bool|||||||||||NO||NO||||||NO|NEVER|||
+public|orders|23|payment_method|character varying|pg_catalog|varchar|||20|80|||||||NO||NO||||||NO|NEVER|||
+public|orders|24|payment_instruction|jsonb|pg_catalog|jsonb|||||||||||YES||NO||||||NO|NEVER|||
+public|orders|25|shipping_method|character varying|pg_catalog|varchar|||20|80|||||||NO||NO||||||NO|NEVER|||
+public|orders|26|shipping_fee|numeric|pg_catalog|numeric|||||12|10|0||||NO|0|NO||||||NO|NEVER|||
+public|orders|27|assembly_fee_total|numeric|pg_catalog|numeric|||||12|10|0||||NO|0|NO||||||NO|NEVER|||
+public|orders|28|subtotal_amount|numeric|pg_catalog|numeric|||||12|10|0||||NO|0|NO||||||NO|NEVER|||
+public|orders|29|tax_amount|numeric|pg_catalog|numeric|||||12|10|0||||NO|0|NO||||||NO|NEVER|||
+public|orders|30|total_amount|numeric|pg_catalog|numeric|||||12|10|0||||NO|0|NO||||||NO|NEVER|||
+public|orders|31|receipt_issued|boolean|pg_catalog|bool|||||||||||NO|false|NO||||||NO|NEVER|||
+public|orders|32|note|character varying|pg_catalog|varchar|||500|2000|||||||YES||NO||||||NO|NEVER|||
+public|orders|33|created_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|orders|34|updated_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|orders|35|applied_coupon_code|character varying|pg_catalog|varchar|||50|200|||||||YES||NO||||||NO|NEVER|||
+public|orders|36|coupon_discount_amount|numeric|pg_catalog|numeric|||||10|10|2||||YES|0|NO||||||NO|NEVER|||
+public|popular_product_rankings|1|ranking_date|date|pg_catalog|date||||||||0|||NO||NO||||||NO|NEVER|||
+public|popular_product_rankings|2|rank|smallint|pg_catalog|int2|||||16|2|0||||NO||NO||||||NO|NEVER|||
+public|popular_product_rankings|3|product_id|bigint|pg_catalog|int8|||||64|2|0||||NO||NO||||||NO|NEVER|||
+public|popular_product_rankings|4|sold_quantity_1m|integer|pg_catalog|int4|||||32|2|0||||NO|0|NO||||||NO|NEVER|||
+public|popular_product_rankings|5|created_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|popular_product_rankings|6|updated_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|product_chair_attributes|1|product_id|bigint|pg_catalog|int8|||||64|2|0||||NO||NO||||||NO|NEVER|||
+public|product_chair_attributes|2|function_id|bigint|pg_catalog|int8|||||64|2|0||||NO||NO||||||NO|NEVER|||
+public|product_chair_attributes|3|material_id|bigint|pg_catalog|int8|||||64|2|0||||NO||NO||||||NO|NEVER|||
+public|product_chair_attributes|4|taste_id|bigint|pg_catalog|int8|||||64|2|0||||NO||NO||||||NO|NEVER|||
+public|product_chair_attributes|5|created_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|product_chair_attributes|6|updated_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|product_desk_attributes|1|product_id|bigint|pg_catalog|int8|||||64|2|0||||NO||NO||||||NO|NEVER|||
+public|product_desk_attributes|2|top_shape_id|bigint|pg_catalog|int8|||||64|2|0||||NO||NO||||||NO|NEVER|||
+public|product_desk_attributes|3|width_mm|integer|pg_catalog|int4|||||32|2|0||||NO||NO||||||NO|NEVER|||
+public|product_desk_attributes|4|depth_mm|integer|pg_catalog|int4|||||32|2|0||||NO||NO||||||NO|NEVER|||
+public|product_desk_attributes|5|height_mm|integer|pg_catalog|int4|||||32|2|0||||NO||NO||||||NO|NEVER|||
+public|product_desk_attributes|6|taste_id|bigint|pg_catalog|int8|||||64|2|0||||NO||NO||||||NO|NEVER|||
+public|product_desk_attributes|7|created_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|product_desk_attributes|8|updated_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|product_review|1|review_id|bigint|pg_catalog|int8|||||64|2|0||||NO||YES|ALWAYS|1|1|9223372036854775807|1|NO|NEVER|||
+public|product_review|2|member_id|bigint|pg_catalog|int8|||||64|2|0||||NO||NO||||||NO|NEVER|||
+public|product_review|3|product_id|bigint|pg_catalog|int8|||||64|2|0||||NO||NO||||||NO|NEVER|||
+public|product_review|4|rating|integer|pg_catalog|int4|||||32|2|0||||NO||NO||||||NO|NEVER|||
+public|product_review|5|title|character varying|pg_catalog|varchar|||255|1020|||||||YES||NO||||||NO|NEVER|||
+public|product_review|6|body|text|pg_catalog|text||||1073741824|||||||NO||NO||||||NO|NEVER|||
+public|product_review|7|published|boolean|pg_catalog|bool|||||||||||NO|true|NO||||||NO|NEVER|||
+public|product_review|8|created_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|product_review|9|updated_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|product_storage_attributes|1|product_id|bigint|pg_catalog|int8|||||64|2|0||||NO||NO||||||NO|NEVER|||
+public|product_storage_attributes|2|usage_id|bigint|pg_catalog|int8|||||64|2|0||||NO||NO||||||NO|NEVER|||
+public|product_storage_attributes|3|taste_id|bigint|pg_catalog|int8|||||64|2|0||||NO||NO||||||NO|NEVER|||
+public|product_storage_attributes|4|created_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|product_storage_attributes|5|updated_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|product_variants|1|product_variant_id|bigint|pg_catalog|int8|||||64|2|0||||NO||YES|ALWAYS|1|1|9223372036854775807|1|NO|NEVER|||
+public|product_variants|2|product_id|bigint|pg_catalog|int8|||||64|2|0||||NO||NO||||||NO|NEVER|||
+public|product_variants|3|product_code|character varying|pg_catalog|varchar|||32|128|||||||NO||NO||||||NO|NEVER|||
+public|product_variants|4|color_id|bigint|pg_catalog|int8|||||64|2|0||||NO||NO||||||NO|NEVER|||
+public|product_variants|5|unit_price|numeric|pg_catalog|numeric|||||12|10|0||||NO|0|NO||||||NO|NEVER|||
+public|product_variants|6|stock_quantity|integer|pg_catalog|int4|||||32|2|0||||NO|0|NO||||||NO|NEVER|||
+public|product_variants|7|created_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|product_variants|8|updated_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|products|1|product_id|bigint|pg_catalog|int8|||||64|2|0||||NO||YES|ALWAYS|1|1|9223372036854775807|1|NO|NEVER|||
+public|products|2|product_name|character varying|pg_catalog|varchar|||255|1020|||||||NO||NO||||||NO|NEVER|||
+public|products|3|category_id|character varying|pg_catalog|varchar|||20|80|||||||NO||NO||||||NO|NEVER|||
+public|products|4|description|text|pg_catalog|text||||1073741824|||||||YES||NO||||||NO|NEVER|||
+public|products|5|assembly_available|boolean|pg_catalog|bool|||||||||||NO|false|NO||||||NO|NEVER|||
+public|products|6|assembly_fee|numeric|pg_catalog|numeric|||||12|10|0||||NO|0|NO||||||NO|NEVER|||
+public|products|7|has_variation|boolean|pg_catalog|bool|||||||||||NO|false|NO||||||NO|NEVER|||
+public|products|8|variation_group_id|bigint|pg_catalog|int8|||||64|2|0||||YES||NO||||||NO|NEVER|||
+public|products|9|variation_name|character varying|pg_catalog|varchar|||120|480|||||||YES||NO||||||NO|NEVER|||
+public|products|10|sale_start_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO||NO||||||NO|NEVER|||
+public|products|11|sale_end_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||YES||NO||||||NO|NEVER|||
+public|products|12|created_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|products|13|updated_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|recommended_related_products|1|recommendation_date|date|pg_catalog|date||||||||0|||NO||NO||||||NO|NEVER|||
+public|recommended_related_products|2|source_product_id|bigint|pg_catalog|int8|||||64|2|0||||NO||NO||||||NO|NEVER|||
+public|recommended_related_products|3|rank|smallint|pg_catalog|int2|||||16|2|0||||NO||NO||||||NO|NEVER|||
+public|recommended_related_products|4|recommended_product_id|bigint|pg_catalog|int8|||||64|2|0||||NO||NO||||||NO|NEVER|||
+public|recommended_related_products|5|score|numeric|pg_catalog|numeric|||||10|10|6||||YES||NO||||||NO|NEVER|||
+public|recommended_related_products|6|created_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|recommended_related_products|7|updated_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|storage_tastes|1|taste_id|bigint|pg_catalog|int8|||||64|2|0||||NO||YES|ALWAYS|1|1|9223372036854775807|1|NO|NEVER|||
+public|storage_tastes|2|display_name|character varying|pg_catalog|varchar|||100|400|||||||NO||NO||||||NO|NEVER|||
+public|storage_tastes|3|sort_order|integer|pg_catalog|int4|||||32|2|0||||NO|0|NO||||||NO|NEVER|||
+public|storage_tastes|4|is_active|boolean|pg_catalog|bool|||||||||||NO|true|NO||||||NO|NEVER|||
+public|storage_tastes|5|created_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|storage_tastes|6|updated_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|storage_usages|1|usage_id|bigint|pg_catalog|int8|||||64|2|0||||NO||YES|ALWAYS|1|1|9223372036854775807|1|NO|NEVER|||
+public|storage_usages|2|display_name|character varying|pg_catalog|varchar|||100|400|||||||NO||NO||||||NO|NEVER|||
+public|storage_usages|3|sort_order|integer|pg_catalog|int4|||||32|2|0||||NO|0|NO||||||NO|NEVER|||
+public|storage_usages|4|is_active|boolean|pg_catalog|bool|||||||||||NO|true|NO||||||NO|NEVER|||
+public|storage_usages|5|created_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|storage_usages|6|updated_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|tax_rates|1|tax_rate_id|bigint|pg_catalog|int8|||||64|2|0||||NO||YES|ALWAYS|1|1|9223372036854775807|1|NO|NEVER|||
+public|tax_rates|2|tax_rate_percent|numeric|pg_catalog|numeric|||||5|10|2||||NO||NO||||||NO|NEVER|||
+public|tax_rates|3|effective_start_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO||NO||||||NO|NEVER|||
+public|tax_rates|4|effective_end_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||YES||NO||||||NO|NEVER|||
+public|tax_rates|5|is_active|boolean|pg_catalog|bool|||||||||||NO|true|NO||||||NO|NEVER|||
+public|tax_rates|6|created_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|tax_rates|7|updated_at|timestamp with time zone|pg_catalog|timestamptz||||||||6|||NO|CURRENT_TIMESTAMP|NO||||||NO|NEVER|||
+public|announcements_announcement_id_seq|public|announcements|announcement_id|identity|1|1|1|9223372036854775807|1|f|24
+public|batch_job_execution_seq||||unowned|1|1|1|9223372036854775807|1|f|
+public|batch_job_seq||||unowned|1|1|1|9223372036854775807|1|f|
+public|batch_step_execution_seq||||unowned|1|1|1|9223372036854775807|1|f|
+public|chair_functions_function_id_seq|public|chair_functions|function_id|identity|1|1|1|9223372036854775807|1|f|16
+public|chair_materials_material_id_seq|public|chair_materials|material_id|identity|1|1|1|9223372036854775807|1|f|17
+public|chair_tastes_taste_id_seq|public|chair_tastes|taste_id|identity|1|1|1|9223372036854775807|1|f|17
+public|colors_color_id_seq|public|colors|color_id|identity|1|1|1|9223372036854775807|1|f|269
+public|coupons_coupon_id_seq|public|coupons|coupon_id|serial/owned|1|1|1|9223372036854775807|1|f|19
+public|desk_tastes_taste_id_seq|public|desk_tastes|taste_id|identity|1|1|1|9223372036854775807|1|f|17
+public|desk_top_shapes_top_shape_id_seq|public|desk_top_shapes|top_shape_id|identity|1|1|1|9223372036854775807|1|f|17
+public|inquiries_inquiry_id_seq|public|inquiries|inquiry_id|identity|1|1|1|9223372036854775807|1|f|25
+public|member_additional_addresses_member_address_id_seq|public|member_additional_addresses|member_address_id|identity|1|1|1|9223372036854775807|1|f|17
+public|member_coupon_usage_usage_id_seq|public|member_coupon_usage|usage_id|serial/owned|1|1|1|9223372036854775807|1|f|9
+public|members_member_id_seq|public|members|member_id|identity|1|1|1|9223372036854775807|1|f|189
+public|order_items_order_item_id_seq|public|order_items|order_item_id|identity|1|1|1|9223372036854775807|1|f|85
+public|order_status_histories_order_status_history_id_seq|public|order_status_histories|order_status_history_id|identity|1|1|1|9223372036854775807|1|f|23
+public|orders_order_id_seq|public|orders|order_id|identity|1|1|1|9223372036854775807|1|f|77
+public|product_review_review_id_seq|public|product_review|review_id|identity|1|1|1|9223372036854775807|1|f|105
+public|product_variants_product_variant_id_seq|public|product_variants|product_variant_id|identity|1|1|1|9223372036854775807|1|f|354
+public|products_product_id_seq|public|products|product_id|identity|1|1|1|9223372036854775807|1|f|327
+public|storage_tastes_taste_id_seq|public|storage_tastes|taste_id|identity|1|1|1|9223372036854775807|1|f|17
+public|storage_usages_usage_id_seq|public|storage_usages|usage_id|identity|1|1|1|9223372036854775807|1|f|18
+public|tax_rates_tax_rate_id_seq|public|tax_rates|tax_rate_id|identity|1|1|1|9223372036854775807|1|f|50
