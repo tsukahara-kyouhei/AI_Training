@@ -28,7 +28,7 @@ ADD-01は確定済みです。`orders.payment_instruction` は `VARCHAR(4000 COD
 ## フェーズ3：実機検証チェックリスト
 
 - `OFFICEOR`、現在のスキーマ、CODESET/Unicode、ストレージグループ、権限、バッファプールと表スペースのページサイズ、および各テーブルの実際の `IN` 配置を確認します。
-- Spring Batchの6表・3シーケンス・制約・`TIMESTAMP(9)`・`CLOB` 列を、解決済み6.0.2スキーマと照合します。JobRepositoryの作成・起動・完了・再起動と、JCC経由のタイムスタンプ精度を検証します。
+- Spring Batchの6表・3シーケンス・制約・`TIMESTAMP(6)`・`CLOB` 列を、解決済み6.0.2スキーマと照合します。日時8列はすべて `TIMESTAMP(6)` に統一されています。JobRepositoryの作成・起動・完了・再起動と、JCC経由のタイムスタンプ精度を検証します。
 - 正規表現CHECKごとに、正常値・不正値・境界値、NULL許容列のNULL動作、ASCII数字、`#` と16進数字からなる色コードを検証します。
 - 大文字・小文字だけが異なる会員メールアドレスの重複を試験します。`SYSCAT.CHECKS`、`SYSCAT.INDEXES`、`SYSCAT.INDEXCOLUSE` の定義を確認します。
 - EXPLAINと代表的な検索を使い、お知らせ・商品バリアントの通常インデックスを元の検索ワークロードと照らして評価します。商品バリアント用の候補インデックスは、既存の `product_id` インデックスと重複する可能性があります。

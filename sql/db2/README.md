@@ -74,7 +74,7 @@ db2 -stvf 07_other_business.sql
 
 ## TIMESTAMP方針
 
-PostgreSQLの `TIMESTAMPTZ` は暫定的に `TIMESTAMP(6)`へ置換し、タイムゾーン保持ではなくUTC正規化方式を検討します。`TIMESTAMP WITH TIME ZONE`の採用は公式資料・Db2実機で確認できるまで確定しません。PostgreSQL実DBのSpring Batch timestamp precision=6と、Spring Batch 6.0.2 Db2標準DDLのTIMESTAMP(9)記述は別物として管理します。
+PostgreSQLの `TIMESTAMPTZ` は移行先DDL上 `TIMESTAMP(6)`へ置換し、タイムゾーン保持ではなくUTC正規化方式を検討します。`TIMESTAMP WITH TIME ZONE`の採用は公式資料・Db2実機で確認できるまで確定しません。Spring Batch 6.0.2 Db2 DDLの日時8列も `TIMESTAMP(6)` に統一し、PostgreSQL実カタログのtimestamp precision=6と精度を揃えています。Spring Batch DDL/JCCの実機検証は引き続き必要です。
 
 ## IDENTITY再採番
 
