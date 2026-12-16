@@ -1,0 +1,63 @@
+public|announcements|announcements_pkey|PRIMARY KEY|PRIMARY KEY (announcement_id)
+public|batch_job_execution|fk_batch_job_execution_instance|FOREIGN KEY|FOREIGN KEY (job_instance_id) REFERENCES batch_job_instance(job_instance_id)
+public|batch_job_execution|batch_job_execution_pkey|PRIMARY KEY|PRIMARY KEY (job_execution_id)
+public|batch_job_execution_context|fk_batch_job_execution_context_execution|FOREIGN KEY|FOREIGN KEY (job_execution_id) REFERENCES batch_job_execution(job_execution_id)
+public|batch_job_execution_context|batch_job_execution_context_pkey|PRIMARY KEY|PRIMARY KEY (job_execution_id)
+public|batch_job_execution_params|fk_batch_job_execution_params_execution|FOREIGN KEY|FOREIGN KEY (job_execution_id) REFERENCES batch_job_execution(job_execution_id)
+public|batch_job_instance|batch_job_instance_pkey|PRIMARY KEY|PRIMARY KEY (job_instance_id)
+public|batch_step_execution|fk_batch_step_execution_job|FOREIGN KEY|FOREIGN KEY (job_execution_id) REFERENCES batch_job_execution(job_execution_id)
+public|batch_step_execution|batch_step_execution_pkey|PRIMARY KEY|PRIMARY KEY (step_execution_id)
+public|batch_step_execution_context|fk_batch_step_execution_context_step|FOREIGN KEY|FOREIGN KEY (step_execution_id) REFERENCES batch_step_execution(step_execution_id)
+public|batch_step_execution_context|batch_step_execution_context_pkey|PRIMARY KEY|PRIMARY KEY (step_execution_id)
+public|chair_functions|chair_functions_pkey|PRIMARY KEY|PRIMARY KEY (function_id)
+public|chair_materials|chair_materials_pkey|PRIMARY KEY|PRIMARY KEY (material_id)
+public|chair_tastes|chair_tastes_pkey|PRIMARY KEY|PRIMARY KEY (taste_id)
+public|colors|colors_pkey|PRIMARY KEY|PRIMARY KEY (color_id)
+public|coupons|coupons_pkey|PRIMARY KEY|PRIMARY KEY (coupon_id)
+public|desk_tastes|desk_tastes_pkey|PRIMARY KEY|PRIMARY KEY (taste_id)
+public|desk_top_shapes|desk_top_shapes_pkey|PRIMARY KEY|PRIMARY KEY (top_shape_id)
+public|inquiries|fk_inquiries_member|FOREIGN KEY|FOREIGN KEY (member_id) REFERENCES members(member_id) ON DELETE SET NULL
+public|inquiries|inquiries_pkey|PRIMARY KEY|PRIMARY KEY (inquiry_id)
+public|member_additional_addresses|fk_member_additional_addresses_member|FOREIGN KEY|FOREIGN KEY (member_id) REFERENCES members(member_id) ON DELETE CASCADE
+public|member_additional_addresses|member_additional_addresses_pkey|PRIMARY KEY|PRIMARY KEY (member_address_id)
+public|member_coupon_usage|member_coupon_usage_coupon_id_fkey|FOREIGN KEY|FOREIGN KEY (coupon_id) REFERENCES coupons(coupon_id) ON DELETE CASCADE
+public|member_coupon_usage|member_coupon_usage_pkey|PRIMARY KEY|PRIMARY KEY (usage_id)
+public|member_favorites|fk_member_favorites_member|FOREIGN KEY|FOREIGN KEY (member_id) REFERENCES members(member_id) ON DELETE CASCADE
+public|member_favorites|fk_member_favorites_product|FOREIGN KEY|FOREIGN KEY (product_id) REFERENCES products(product_id) ON DELETE CASCADE
+public|member_favorites|member_favorites_pkey|PRIMARY KEY|PRIMARY KEY (member_id, product_id)
+public|members|members_pkey|PRIMARY KEY|PRIMARY KEY (member_id)
+public|order_items|fk_order_items_order|FOREIGN KEY|FOREIGN KEY (order_id) REFERENCES orders(order_id) ON DELETE CASCADE
+public|order_items|order_items_pkey|PRIMARY KEY|PRIMARY KEY (order_item_id)
+public|order_number_counters|order_number_counters_pkey|PRIMARY KEY|PRIMARY KEY (order_date)
+public|order_status_histories|fk_order_status_histories_order|FOREIGN KEY|FOREIGN KEY (order_id) REFERENCES orders(order_id) ON DELETE CASCADE
+public|order_status_histories|order_status_histories_pkey|PRIMARY KEY|PRIMARY KEY (order_status_history_id)
+public|orders|fk_orders_member|FOREIGN KEY|FOREIGN KEY (member_id) REFERENCES members(member_id) ON DELETE SET NULL
+public|orders|orders_pkey|PRIMARY KEY|PRIMARY KEY (order_id)
+public|popular_product_rankings|fk_popular_product_rankings_product|FOREIGN KEY|FOREIGN KEY (product_id) REFERENCES products(product_id) ON DELETE CASCADE
+public|popular_product_rankings|popular_product_rankings_pkey|PRIMARY KEY|PRIMARY KEY (ranking_date, rank)
+public|product_chair_attributes|fk_product_chair_attributes_function|FOREIGN KEY|FOREIGN KEY (function_id) REFERENCES chair_functions(function_id) ON DELETE RESTRICT
+public|product_chair_attributes|fk_product_chair_attributes_material|FOREIGN KEY|FOREIGN KEY (material_id) REFERENCES chair_materials(material_id) ON DELETE RESTRICT
+public|product_chair_attributes|fk_product_chair_attributes_product|FOREIGN KEY|FOREIGN KEY (product_id) REFERENCES products(product_id) ON DELETE CASCADE
+public|product_chair_attributes|fk_product_chair_attributes_taste|FOREIGN KEY|FOREIGN KEY (taste_id) REFERENCES chair_tastes(taste_id) ON DELETE RESTRICT
+public|product_chair_attributes|product_chair_attributes_pkey|PRIMARY KEY|PRIMARY KEY (product_id)
+public|product_desk_attributes|fk_product_desk_attributes_product|FOREIGN KEY|FOREIGN KEY (product_id) REFERENCES products(product_id) ON DELETE CASCADE
+public|product_desk_attributes|fk_product_desk_attributes_taste|FOREIGN KEY|FOREIGN KEY (taste_id) REFERENCES desk_tastes(taste_id) ON DELETE RESTRICT
+public|product_desk_attributes|fk_product_desk_attributes_top_shape|FOREIGN KEY|FOREIGN KEY (top_shape_id) REFERENCES desk_top_shapes(top_shape_id) ON DELETE RESTRICT
+public|product_desk_attributes|product_desk_attributes_pkey|PRIMARY KEY|PRIMARY KEY (product_id)
+public|product_review|fk_product_review_member|FOREIGN KEY|FOREIGN KEY (member_id) REFERENCES members(member_id) ON DELETE CASCADE
+public|product_review|fk_product_review_product|FOREIGN KEY|FOREIGN KEY (product_id) REFERENCES products(product_id) ON DELETE CASCADE
+public|product_review|product_review_pkey|PRIMARY KEY|PRIMARY KEY (review_id)
+public|product_storage_attributes|fk_product_storage_attributes_product|FOREIGN KEY|FOREIGN KEY (product_id) REFERENCES products(product_id) ON DELETE CASCADE
+public|product_storage_attributes|fk_product_storage_attributes_taste|FOREIGN KEY|FOREIGN KEY (taste_id) REFERENCES storage_tastes(taste_id) ON DELETE RESTRICT
+public|product_storage_attributes|fk_product_storage_attributes_usage|FOREIGN KEY|FOREIGN KEY (usage_id) REFERENCES storage_usages(usage_id) ON DELETE RESTRICT
+public|product_storage_attributes|product_storage_attributes_pkey|PRIMARY KEY|PRIMARY KEY (product_id)
+public|product_variants|fk_product_variants_color|FOREIGN KEY|FOREIGN KEY (color_id) REFERENCES colors(color_id) ON DELETE RESTRICT
+public|product_variants|fk_product_variants_product|FOREIGN KEY|FOREIGN KEY (product_id) REFERENCES products(product_id) ON DELETE CASCADE
+public|product_variants|product_variants_pkey|PRIMARY KEY|PRIMARY KEY (product_variant_id)
+public|products|products_pkey|PRIMARY KEY|PRIMARY KEY (product_id)
+public|recommended_related_products|fk_recommended_related_products_source|FOREIGN KEY|FOREIGN KEY (source_product_id) REFERENCES products(product_id) ON DELETE CASCADE
+public|recommended_related_products|fk_recommended_related_products_target|FOREIGN KEY|FOREIGN KEY (recommended_product_id) REFERENCES products(product_id) ON DELETE CASCADE
+public|recommended_related_products|recommended_related_products_pkey|PRIMARY KEY|PRIMARY KEY (recommendation_date, source_product_id, rank)
+public|storage_tastes|storage_tastes_pkey|PRIMARY KEY|PRIMARY KEY (taste_id)
+public|storage_usages|storage_usages_pkey|PRIMARY KEY|PRIMARY KEY (usage_id)
+public|tax_rates|tax_rates_pkey|PRIMARY KEY|PRIMARY KEY (tax_rate_id)
