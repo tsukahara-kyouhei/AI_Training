@@ -77,7 +77,7 @@
 
     <resultMap id="ProductFilterOptionRowMap" type="jp.co.skig.officeorder.mapper.row.ProductFilterOptionMapperRow">
         <constructor>
-            <idArg column="option_id" javaType="java.lang.Integer"/>
+            <idArg column="option_id" javaType="java.lang.Long"/>
             <arg column="display_name" javaType="string"/>
         </constructor>
     </resultMap>

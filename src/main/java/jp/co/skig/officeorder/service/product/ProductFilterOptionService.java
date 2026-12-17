@@ -70,11 +70,11 @@ public class ProductFilterOptionService {
      * @param rawDeskTasteIds      テイストの生入力値
      * @return 正規化済みカテゴリ条件
      */
-    public ProductCategoryFilter buildDeskFilter(List<Integer> rawDeskTopShapeIds,
+    public ProductCategoryFilter buildDeskFilter(List<Long> rawDeskTopShapeIds,
             List<Integer> rawDeskWidthBandIds,
             List<Integer> rawDeskDepthBandIds,
             List<Integer> rawDeskHeightBandIds,
-            List<Integer> rawDeskTasteIds) {
+            List<Long> rawDeskTasteIds) {
         return buildDeskFilter(rawDeskTopShapeIds,
                 rawDeskWidthBandIds,
                 rawDeskDepthBandIds,
@@ -94,20 +94,20 @@ public class ProductFilterOptionService {
      * @param optionsBundle        使用する候補群
      * @return 正規化済みカテゴリ条件
      */
-    public ProductCategoryFilter buildDeskFilter(List<Integer> rawDeskTopShapeIds,
+    public ProductCategoryFilter buildDeskFilter(List<Long> rawDeskTopShapeIds,
             List<Integer> rawDeskWidthBandIds,
             List<Integer> rawDeskDepthBandIds,
             List<Integer> rawDeskHeightBandIds,
-            List<Integer> rawDeskTasteIds,
+            List<Long> rawDeskTasteIds,
             ProductFilterOptionsBundle optionsBundle) {
-        List<Integer> allowedDeskTopShapeIds = extractOptionIds(optionsBundle.deskTopShapeOptions());
-        List<Integer> allowedDeskTasteIds = extractOptionIds(optionsBundle.deskTasteOptions());
+        List<Long> allowedDeskTopShapeIds = extractOptionIds(optionsBundle.deskTopShapeOptions());
+        List<Long> allowedDeskTasteIds = extractOptionIds(optionsBundle.deskTasteOptions());
         return new ProductCategoryFilter(
-                normalizeIntegerOptions(rawDeskTopShapeIds, allowedDeskTopShapeIds),
-                normalizeIntegerOptions(rawDeskWidthBandIds, ALLOWED_DESK_WIDTH_BAND_IDS),
-                normalizeIntegerOptions(rawDeskDepthBandIds, ALLOWED_DESK_DEPTH_BAND_IDS),
-                normalizeIntegerOptions(rawDeskHeightBandIds, ALLOWED_DESK_HEIGHT_BAND_IDS),
-                normalizeIntegerOptions(rawDeskTasteIds, allowedDeskTasteIds),
+                normalizeOptions(rawDeskTopShapeIds, allowedDeskTopShapeIds),
+                normalizeOptions(rawDeskWidthBandIds, ALLOWED_DESK_WIDTH_BAND_IDS),
+                normalizeOptions(rawDeskDepthBandIds, ALLOWED_DESK_DEPTH_BAND_IDS),
+                normalizeOptions(rawDeskHeightBandIds, ALLOWED_DESK_HEIGHT_BAND_IDS),
+                normalizeOptions(rawDeskTasteIds, allowedDeskTasteIds),
                 List.of(),
                 List.of(),
                 List.of(),
@@ -123,9 +123,9 @@ public class ProductFilterOptionService {
      * @param rawChairTasteIds    テイストの生入力値
      * @return 正規化済みカテゴリ条件
      */
-    public ProductCategoryFilter buildChairFilter(List<Integer> rawChairFunctionIds,
-            List<Integer> rawChairMaterialIds,
-            List<Integer> rawChairTasteIds) {
+    public ProductCategoryFilter buildChairFilter(List<Long> rawChairFunctionIds,
+            List<Long> rawChairMaterialIds,
+            List<Long> rawChairTasteIds) {
         return buildChairFilter(rawChairFunctionIds,
                 rawChairMaterialIds,
                 rawChairTasteIds,
@@ -141,22 +141,22 @@ public class ProductFilterOptionService {
      * @param optionsBundle       使用する候補群
      * @return 正規化済みカテゴリ条件
      */
-    public ProductCategoryFilter buildChairFilter(List<Integer> rawChairFunctionIds,
-            List<Integer> rawChairMaterialIds,
-            List<Integer> rawChairTasteIds,
+    public ProductCategoryFilter buildChairFilter(List<Long> rawChairFunctionIds,
+            List<Long> rawChairMaterialIds,
+            List<Long> rawChairTasteIds,
             ProductFilterOptionsBundle optionsBundle) {
-        List<Integer> allowedChairFunctionIds = extractOptionIds(optionsBundle.chairFunctionOptions());
-        List<Integer> allowedChairMaterialIds = extractOptionIds(optionsBundle.chairMaterialOptions());
-        List<Integer> allowedChairTasteIds = extractOptionIds(optionsBundle.chairTasteOptions());
+        List<Long> allowedChairFunctionIds = extractOptionIds(optionsBundle.chairFunctionOptions());
+        List<Long> allowedChairMaterialIds = extractOptionIds(optionsBundle.chairMaterialOptions());
+        List<Long> allowedChairTasteIds = extractOptionIds(optionsBundle.chairTasteOptions());
         return new ProductCategoryFilter(
                 List.of(),
                 List.of(),
                 List.of(),
                 List.of(),
                 List.of(),
-                normalizeIntegerOptions(rawChairFunctionIds, allowedChairFunctionIds),
-                normalizeIntegerOptions(rawChairMaterialIds, allowedChairMaterialIds),
-                normalizeIntegerOptions(rawChairTasteIds, allowedChairTasteIds),
+                normalizeOptions(rawChairFunctionIds, allowedChairFunctionIds),
+                normalizeOptions(rawChairMaterialIds, allowedChairMaterialIds),
+                normalizeOptions(rawChairTasteIds, allowedChairTasteIds),
                 List.of(),
                 List.of());
     }
@@ -168,8 +168,8 @@ public class ProductFilterOptionService {
      * @param rawStorageTasteIds テイストの生入力値
      * @return 正規化済みカテゴリ条件
      */
-    public ProductCategoryFilter buildStorageFilter(List<Integer> rawStorageUsageIds,
-            List<Integer> rawStorageTasteIds) {
+    public ProductCategoryFilter buildStorageFilter(List<Long> rawStorageUsageIds,
+            List<Long> rawStorageTasteIds) {
         return buildStorageFilter(rawStorageUsageIds, rawStorageTasteIds, loadOptionsBundle());
     }
 
@@ -181,11 +181,11 @@ public class ProductFilterOptionService {
      * @param optionsBundle      使用する候補群
      * @return 正規化済みカテゴリ条件
      */
-    public ProductCategoryFilter buildStorageFilter(List<Integer> rawStorageUsageIds,
-            List<Integer> rawStorageTasteIds,
+    public ProductCategoryFilter buildStorageFilter(List<Long> rawStorageUsageIds,
+            List<Long> rawStorageTasteIds,
             ProductFilterOptionsBundle optionsBundle) {
-        List<Integer> allowedStorageUsageIds = extractOptionIds(optionsBundle.storageUsageOptions());
-        List<Integer> allowedStorageTasteIds = extractOptionIds(optionsBundle.storageTasteOptions());
+        List<Long> allowedStorageUsageIds = extractOptionIds(optionsBundle.storageUsageOptions());
+        List<Long> allowedStorageTasteIds = extractOptionIds(optionsBundle.storageTasteOptions());
         return new ProductCategoryFilter(
                 List.of(),
                 List.of(),
@@ -195,8 +195,8 @@ public class ProductFilterOptionService {
                 List.of(),
                 List.of(),
                 List.of(),
-                normalizeIntegerOptions(rawStorageUsageIds, allowedStorageUsageIds),
-                normalizeIntegerOptions(rawStorageTasteIds, allowedStorageTasteIds));
+                normalizeOptions(rawStorageUsageIds, allowedStorageUsageIds),
+                normalizeOptions(rawStorageTasteIds, allowedStorageTasteIds));
     }
 
     /**
@@ -207,9 +207,9 @@ public class ProductFilterOptionService {
      * @param rawStorageTasteIds 収納家具テイストの生入力値
      * @return 正規化済みカテゴリ条件
      */
-    public ProductCategoryFilter buildSearchTasteFilter(List<Integer> rawDeskTasteIds,
-            List<Integer> rawChairTasteIds,
-            List<Integer> rawStorageTasteIds) {
+    public ProductCategoryFilter buildSearchTasteFilter(List<Long> rawDeskTasteIds,
+            List<Long> rawChairTasteIds,
+            List<Long> rawStorageTasteIds) {
         return buildSearchTasteFilter(rawDeskTasteIds, rawChairTasteIds, rawStorageTasteIds, loadOptionsBundle());
     }
 
@@ -222,24 +222,24 @@ public class ProductFilterOptionService {
      * @param optionsBundle      使用する候補群
      * @return 正規化済みカテゴリ条件
      */
-    public ProductCategoryFilter buildSearchTasteFilter(List<Integer> rawDeskTasteIds,
-            List<Integer> rawChairTasteIds,
-            List<Integer> rawStorageTasteIds,
+    public ProductCategoryFilter buildSearchTasteFilter(List<Long> rawDeskTasteIds,
+            List<Long> rawChairTasteIds,
+            List<Long> rawStorageTasteIds,
             ProductFilterOptionsBundle optionsBundle) {
-        List<Integer> allowedDeskTasteIds = extractOptionIds(optionsBundle.deskTasteOptions());
-        List<Integer> allowedChairTasteIds = extractOptionIds(optionsBundle.chairTasteOptions());
-        List<Integer> allowedStorageTasteIds = extractOptionIds(optionsBundle.storageTasteOptions());
+        List<Long> allowedDeskTasteIds = extractOptionIds(optionsBundle.deskTasteOptions());
+        List<Long> allowedChairTasteIds = extractOptionIds(optionsBundle.chairTasteOptions());
+        List<Long> allowedStorageTasteIds = extractOptionIds(optionsBundle.storageTasteOptions());
         return new ProductCategoryFilter(
                 List.of(),
                 List.of(),
                 List.of(),
                 List.of(),
-                normalizeIntegerOptions(rawDeskTasteIds, allowedDeskTasteIds),
+                normalizeOptions(rawDeskTasteIds, allowedDeskTasteIds),
                 List.of(),
                 List.of(),
-                normalizeIntegerOptions(rawChairTasteIds, allowedChairTasteIds),
+                normalizeOptions(rawChairTasteIds, allowedChairTasteIds),
                 List.of(),
-                normalizeIntegerOptions(rawStorageTasteIds, allowedStorageTasteIds));
+                normalizeOptions(rawStorageTasteIds, allowedStorageTasteIds));
     }
 
     /**
@@ -434,7 +434,7 @@ public class ProductFilterOptionService {
      * @param allowedValues 許容する値
      * @return 正規化済み値一覧
      */
-    private List<Integer> normalizeIntegerOptions(List<Integer> rawValues, List<Integer> allowedValues) {
+    private <T> List<T> normalizeOptions(List<T> rawValues, List<T> allowedValues) {
         if (rawValues == null || rawValues.isEmpty()) {
             return List.of();
         }
@@ -450,7 +450,7 @@ public class ProductFilterOptionService {
      * @param options 候補一覧
      * @return 候補ID一覧
      */
-    private List<Integer> extractOptionIds(List<CategoryFilterOption> options) {
+    private List<Long> extractOptionIds(List<CategoryFilterOption> options) {
         if (options == null || options.isEmpty()) {
             return List.of();
         }

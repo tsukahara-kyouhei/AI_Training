@@ -459,7 +459,7 @@ class ProductMapperTest {
         Integer inactiveId = insertMasterOption(tableName, idColumn, tableName + "_IN_" + tag, 9000, false).intValue();
 
         List<ProductFilterOptionMapperRow> options = loader.get();
-        List<Integer> matchedIds = options.stream()
+        List<Long> matchedIds = options.stream()
                 .map(ProductFilterOptionMapperRow::optionId)
                 .filter(id -> id.equals(activeId1) || id.equals(activeId2) || id.equals(inactiveId))
                 .toList();

@@ -6,17 +6,16 @@ import java.util.List;
  * カテゴリ固有の絞り込み条件をまとめて保持するモデル。
  */
 public record ProductCategoryFilter(
-        List<Integer> deskTopShapeIds,
+        List<Long> deskTopShapeIds,
         List<Integer> deskWidthBandIds,
         List<Integer> deskDepthBandIds,
         List<Integer> deskHeightBandIds,
-        List<Integer> deskTasteIds,
-        List<Integer> chairFunctionIds,
-        List<Integer> chairMaterialIds,
-        List<Integer> chairTasteIds,
-        List<Integer> storageUsageIds,
-        List<Integer> storageTasteIds
-) {
+        List<Long> deskTasteIds,
+        List<Long> chairFunctionIds,
+        List<Long> chairMaterialIds,
+        List<Long> chairTasteIds,
+        List<Long> storageUsageIds,
+        List<Long> storageTasteIds) {
 
     /**
      * 何も選択されていない初期状態の絞り込み条件を返す。
@@ -32,8 +31,7 @@ public record ProductCategoryFilter(
                 List.of(),
                 List.of(),
                 List.of(),
-                List.of()
-        );
+                List.of());
     }
 
     /**
@@ -50,8 +48,7 @@ public record ProductCategoryFilter(
                 normalizeList(chairMaterialIds),
                 normalizeList(chairTasteIds),
                 normalizeList(storageUsageIds),
-                normalizeList(storageTasteIds)
-        );
+                normalizeList(storageTasteIds));
     }
 
     /**
@@ -70,7 +67,7 @@ public record ProductCategoryFilter(
                 && storageTasteIds.isEmpty();
     }
 
-    private static List<Integer> normalizeList(List<Integer> values) {
+    private static <T> List<T> normalizeList(List<T> values) {
         if (values == null || values.isEmpty()) {
             return List.of();
         }
@@ -80,4 +77,3 @@ public record ProductCategoryFilter(
                 .toList();
     }
 }
-

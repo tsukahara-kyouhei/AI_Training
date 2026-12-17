@@ -287,16 +287,16 @@ public class ProductRepository {
 
         List<Long> colorIds = condition.colorIds() == null ? List.of() : condition.colorIds();
         List<RangeValue> priceRanges = toPriceRanges(condition.priceBands());
-        List<Integer> deskTopShapeIds = filter.deskTopShapeIds();
-        List<Integer> deskTasteIds = filter.deskTasteIds();
+        List<Long> deskTopShapeIds = filter.deskTopShapeIds();
+        List<Long> deskTasteIds = filter.deskTasteIds();
         List<RangeValue> deskWidthRanges = toRanges(filter.deskWidthBandIds(), DESK_WIDTH_RANGES);
         List<RangeValue> deskDepthRanges = toRanges(filter.deskDepthBandIds(), DESK_DEPTH_RANGES);
         List<RangeValue> deskHeightRanges = toRanges(filter.deskHeightBandIds(), DESK_HEIGHT_RANGES);
-        List<Integer> chairFunctionIds = filter.chairFunctionIds();
-        List<Integer> chairMaterialIds = filter.chairMaterialIds();
-        List<Integer> chairTasteIds = filter.chairTasteIds();
-        List<Integer> storageUsageIds = filter.storageUsageIds();
-        List<Integer> storageTasteIds = filter.storageTasteIds();
+        List<Long> chairFunctionIds = filter.chairFunctionIds();
+        List<Long> chairMaterialIds = filter.chairMaterialIds();
+        List<Long> chairTasteIds = filter.chairTasteIds();
+        List<Long> storageUsageIds = filter.storageUsageIds();
+        List<Long> storageTasteIds = filter.storageTasteIds();
 
         boolean hasVariantFilter = condition.inStockOnly()
                 || !colorIds.isEmpty()
