@@ -578,7 +578,7 @@
         WHERE is_active = TRUE
         AND effective_start_at &lt;= #{now}
         AND (effective_end_at IS NULL OR effective_end_at &gt; #{now})
-        ORDER BY effective_start_at DESC
+        ORDER BY effective_start_at DESC, tax_rate_id DESC
         FETCH FIRST 1 ROW ONLY
     </select>
 

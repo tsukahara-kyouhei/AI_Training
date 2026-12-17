@@ -22,7 +22,7 @@
         LEFT JOIN members m ON pr.member_id = m.member_id -- ★ 会員テーブルと結合
         WHERE pr.product_id = #{productId}
           AND pr.published = true
-        ORDER BY pr.created_at DESC
+        ORDER BY pr.created_at DESC, pr.review_id DESC
         OFFSET #{offset} ROWS FETCH FIRST #{limit} ROWS ONLY
     </select>
 

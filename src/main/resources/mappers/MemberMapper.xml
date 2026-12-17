@@ -246,7 +246,7 @@
         created_at
         FROM member_additional_addresses
         WHERE member_id = #{memberId}
-        ORDER BY created_at ASC
+        ORDER BY created_at ASC, member_address_id ASC
         OFFSET #{offset} ROWS FETCH FIRST #{limit} ROWS ONLY
     </select>
 
