@@ -1,6 +1,7 @@
 package jp.co.skig.officeorder.model.review;
 
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 
 public class ProductReviewView {
 
@@ -14,8 +15,8 @@ public class ProductReviewView {
     private String title;
     private String body;
     private Boolean published;
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
+    private OffsetDateTime createdAt;
+    private OffsetDateTime updatedAt;
 
     // Getters and Setters
     public Long getReviewId() {
@@ -74,19 +75,19 @@ public class ProductReviewView {
         this.published = published;
     }
 
-    public LocalDateTime getCreatedAt() {
+    public OffsetDateTime getCreatedAt() {
         return createdAt;
     }
 
-    public void setCreatedAt(LocalDateTime createdAt) {
+    public void setCreatedAt(OffsetDateTime createdAt) {
         this.createdAt = createdAt;
     }
 
-    public LocalDateTime getUpdatedAt() {
+    public OffsetDateTime getUpdatedAt() {
         return updatedAt;
     }
 
-    public void setUpdatedAt(LocalDateTime updatedAt) {
+    public void setUpdatedAt(OffsetDateTime updatedAt) {
         this.updatedAt = updatedAt;
     }
 

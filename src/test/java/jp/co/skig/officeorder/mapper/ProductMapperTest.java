@@ -562,9 +562,9 @@ class ProductMapperTest {
                 new SqlParameterValue(Types.BOOLEAN, hasVariation),
                 new SqlParameterValue(Types.BIGINT, variationGroupId),
                 new SqlParameterValue(Types.VARCHAR, variationName),
-                new SqlParameterValue(Types.TIMESTAMP, Timestamp.from(saleStartAt.toInstant())),
+                new SqlParameterValue(Types.TIMESTAMP, Db2TestTimestamps.toUtcTimestamp(saleStartAt)),
                 new SqlParameterValue(Types.TIMESTAMP,
-                        saleEndAt == null ? null : Timestamp.from(saleEndAt.toInstant())));
+                        Db2TestTimestamps.toUtcTimestamp(saleEndAt)));
     }
 
     private Long insertVariant(
@@ -711,9 +711,9 @@ class ProductMapperTest {
         jdbcTemplate.update(
                 sql,
                 new SqlParameterValue(Types.DECIMAL, ratePercent),
-                new SqlParameterValue(Types.TIMESTAMP, Timestamp.from(effectiveStartAt.toInstant())),
+                new SqlParameterValue(Types.TIMESTAMP, Db2TestTimestamps.toUtcTimestamp(effectiveStartAt)),
                 new SqlParameterValue(Types.TIMESTAMP,
-                        effectiveEndAt == null ? null : Timestamp.from(effectiveEndAt.toInstant())),
+                        Db2TestTimestamps.toUtcTimestamp(effectiveEndAt)),
                 new SqlParameterValue(Types.BOOLEAN, isActive));
     }
 

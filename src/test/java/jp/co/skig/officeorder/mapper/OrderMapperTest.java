@@ -544,7 +544,7 @@ class OrderMapperTest {
             String daytimePhone,
             String fax) {
         String personalOrCorporate = companyName != null ? "corporate" : "personal";
-        Timestamp withdrawnAt = "withdrawn".equals(status) ? Timestamp.from(Instant.now()) : null;
+        Timestamp withdrawnAt = "withdrawn".equals(status) ? Db2TestTimestamps.toUtcTimestamp(Instant.now()) : null;
         String sql = """
                 SELECT member_id
                 FROM FINAL TABLE (
@@ -655,7 +655,7 @@ class OrderMapperTest {
                 new SqlParameterValue(Types.BOOLEAN, false),
                 new SqlParameterValue(Types.BIGINT, null),
                 new SqlParameterValue(Types.VARCHAR, null),
-                new SqlParameterValue(Types.TIMESTAMP, Timestamp.from(saleStartAt.toInstant())),
+                new SqlParameterValue(Types.TIMESTAMP, Db2TestTimestamps.toUtcTimestamp(saleStartAt)),
                 new SqlParameterValue(Types.TIMESTAMP, null));
     }
 
@@ -698,9 +698,9 @@ class OrderMapperTest {
         jdbcTemplate.update(
                 sql,
                 new SqlParameterValue(Types.DECIMAL, ratePercent),
-                new SqlParameterValue(Types.TIMESTAMP, Timestamp.from(effectiveStartAt.toInstant())),
+                new SqlParameterValue(Types.TIMESTAMP, Db2TestTimestamps.toUtcTimestamp(effectiveStartAt)),
                 new SqlParameterValue(Types.TIMESTAMP,
-                        effectiveEndAt == null ? null : Timestamp.from(effectiveEndAt.toInstant())),
+                        effectiveEndAt == null ? null : Db2TestTimestamps.toUtcTimestamp(effectiveEndAt)),
                 new SqlParameterValue(Types.BOOLEAN, isActive));
     }
 

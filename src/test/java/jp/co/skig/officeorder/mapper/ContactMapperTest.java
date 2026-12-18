@@ -176,7 +176,7 @@ class ContactMapperTest {
                 )
                 """;
 
-        Timestamp withdrawnAt = "withdrawn".equals(status) ? Timestamp.from(Instant.now()) : null;
+        Timestamp withdrawnAt = "withdrawn".equals(status) ? Db2TestTimestamps.toUtcTimestamp(Instant.now()) : null;
 
         return jdbcTemplate.queryForObject(
                 sql,

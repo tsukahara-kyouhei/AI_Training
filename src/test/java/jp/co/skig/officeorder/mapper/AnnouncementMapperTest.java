@@ -128,6 +128,6 @@ class AnnouncementMapperTest {
     }
 
     private static Timestamp toTimestamp(OffsetDateTime value) {
-        return value == null ? null : Timestamp.from(value.toInstant());
+        return Db2TestTimestamps.toUtcTimestamp(value);
     }
 }

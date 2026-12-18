@@ -258,7 +258,7 @@ class ReviewMapperTest {
                 new SqlParameterValue(Types.BOOLEAN, false),
                 new SqlParameterValue(Types.BIGINT, null),
                 new SqlParameterValue(Types.VARCHAR, null),
-                new SqlParameterValue(Types.TIMESTAMP, Timestamp.from(saleStartAt.toInstant())),
+                new SqlParameterValue(Types.TIMESTAMP, Db2TestTimestamps.toUtcTimestamp(saleStartAt)),
                 new SqlParameterValue(Types.TIMESTAMP, null));
     }
 
@@ -282,7 +282,7 @@ class ReviewMapperTest {
                     updated_at
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """;
-        Timestamp ts = Timestamp.from(createdAt.toInstant());
+        Timestamp ts = Db2TestTimestamps.toUtcTimestamp(createdAt);
         jdbcTemplate.update(
                 sql,
                 new SqlParameterValue(Types.BIGINT, memberId),

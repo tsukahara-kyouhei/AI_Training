@@ -16,8 +16,8 @@
             pr.title,
             pr.body,
             pr.published,
-            CAST(pr.created_at AS timestamp) AS createdAt,
-            CAST(pr.updated_at AS timestamp) AS updatedAt
+            pr.created_at AS createdAt,
+            pr.updated_at AS updatedAt
         FROM product_review pr
         LEFT JOIN members m ON pr.member_id = m.member_id -- ★ 会員テーブルと結合
         WHERE pr.product_id = #{productId}
@@ -52,8 +52,8 @@
             title,
             body,
             published,
-            CAST(created_at AS timestamp) AS createdAt,
-            CAST(updated_at AS timestamp) AS updatedAt
+            created_at AS createdAt,
+            updated_at AS updatedAt
         FROM product_review
         WHERE member_id = #{memberId}
           AND product_id = #{productId}

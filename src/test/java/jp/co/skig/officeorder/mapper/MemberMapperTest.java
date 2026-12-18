@@ -505,14 +505,14 @@ class MemberMapperTest {
     private void updateAdditionalAddressCreatedAt(Long memberAddressId, OffsetDateTime createdAt) {
         jdbcTemplate.update(
                 "UPDATE member_additional_addresses SET created_at = ? WHERE member_address_id = ?",
-                new SqlParameterValue(Types.TIMESTAMP, Timestamp.from(createdAt.toInstant())),
+                new SqlParameterValue(Types.TIMESTAMP, Db2TestTimestamps.toUtcTimestamp(createdAt)),
                 new SqlParameterValue(Types.BIGINT, memberAddressId));
     }
 
     private void updateFavoriteCreatedAt(Long memberId, Long productId, OffsetDateTime createdAt) {
         jdbcTemplate.update(
                 "UPDATE member_favorites SET created_at = ? WHERE member_id = ? AND product_id = ?",
-                new SqlParameterValue(Types.TIMESTAMP, Timestamp.from(createdAt.toInstant())),
+                new SqlParameterValue(Types.TIMESTAMP, Db2TestTimestamps.toUtcTimestamp(createdAt)),
                 new SqlParameterValue(Types.BIGINT, memberId),
                 new SqlParameterValue(Types.BIGINT, productId));
     }
@@ -570,9 +570,9 @@ class MemberMapperTest {
                 new SqlParameterValue(Types.BOOLEAN, false),
                 new SqlParameterValue(Types.BIGINT, null),
                 new SqlParameterValue(Types.VARCHAR, null),
-                new SqlParameterValue(Types.TIMESTAMP, Timestamp.from(saleStartAt.toInstant())),
+                new SqlParameterValue(Types.TIMESTAMP, Db2TestTimestamps.toUtcTimestamp(saleStartAt)),
                 new SqlParameterValue(Types.TIMESTAMP,
-                        saleEndAt == null ? null : Timestamp.from(saleEndAt.toInstant())));
+                        Db2TestTimestamps.toUtcTimestamp(saleEndAt)));
     }
 
     private void insertVariant(
