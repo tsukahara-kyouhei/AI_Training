@@ -38,7 +38,7 @@
             <arg column="shipping_floor" javaType="java.lang.Integer"/>
             <arg column="shipping_has_elevator" javaType="java.lang.Boolean"/>
             <arg column="payment_method" javaType="string"/>
-            <arg column="payment_instruction" javaType="java.lang.Object"/>
+            <arg column="payment_instruction" javaType="string"/>
             <arg column="subtotal_amount" javaType="java.math.BigDecimal"/>
             <arg column="assembly_fee_total" javaType="java.math.BigDecimal"/>
             <arg column="shipping_fee" javaType="java.math.BigDecimal"/>

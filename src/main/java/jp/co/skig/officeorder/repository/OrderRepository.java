@@ -44,6 +44,8 @@ public class OrderRepository {
     private final ObjectMapper objectMapper;
     /** 時刻依存条件に使う共通時刻プロバイダ。 */
     private final AppTimeProvider appTimeProvider;
+    /** payment_instruction のJSON検証器。 */
+    private final PaymentInstructionJsonValidator paymentInstructionJsonValidator;
 
     /**
      * 注文リポジトリを生成する。
@@ -58,6 +60,7 @@ public class OrderRepository {
         this.orderMapper = orderMapper;
         this.objectMapper = objectMapper;
         this.appTimeProvider = appTimeProvider;
+        this.paymentInstructionJsonValidator = new PaymentInstructionJsonValidator(objectMapper);
     }
 
     /**
@@ -81,6 +84,10 @@ public class OrderRepository {
      * @return 採番された注文ID
      */
     public long insertOrder(Map<String, Object> params) {
+        Object rawPaymentMethod = params.get("paymentMethod");
+        String paymentMethod = rawPaymentMethod == null ? null : String.valueOf(rawPaymentMethod);
+        paymentInstructionJsonValidator.validateForSave(paymentMethod, params.get("paymentInstructionJson"));
+
         Long orderId = orderMapper.insertOrder(params);
         if (orderId == null) {
             throw new IllegalStateException("注文ヘッダの保存に失敗しました。");
@@ -250,25 +257,22 @@ public class OrderRepository {
      */
     private Map<String, String> parsePaymentInstruction(String orderNumber,
             String paymentMethod,
-            Object rawInstruction) {
+            String rawInstruction) {
+        // SQL NULL は案内情報なしとして正常扱い
         if (rawInstruction == null) {
             return Map.of();
         }
         try {
-            String json = String.valueOf(rawInstruction);
-            if (json.isBlank()) {
-                return Map.of();
-            }
-            return objectMapper.readValue(json, new TypeReference<>() {
+            paymentInstructionJsonValidator.parseStrictJsonObject(rawInstruction);
+            Map<String, String> parsed = objectMapper.readValue(rawInstruction, new TypeReference<>() {
             });
+            return parsed == null ? Map.of() : parsed;
         } catch (Exception ex) {
-            String payload = String.valueOf(rawInstruction);
-            int payloadLength = payload == null ? 0 : payload.length();
             log.warn("event={} orderNumber={} paymentMethod={} payloadLength={} reason=parse_failed",
                     LogEvent.ORDER_PAYMENT_INSTRUCTION_PARSE_FAILED.value(),
                     orderNumber,
                     paymentMethod,
-                    payloadLength,
+                    rawInstruction.length(),
                     ex);
             return Map.of();
         }
