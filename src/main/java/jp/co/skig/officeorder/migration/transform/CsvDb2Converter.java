@@ -18,11 +18,14 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
+import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * PostgreSQL CSV値をDb2 JDBC用の型付き値へ厳密に変換してバインドする。
@@ -34,7 +37,9 @@ public final class CsvDb2Converter {
 
     public static final String NULL_MARKER = "\\N";
     private static final int DB2_TIMESTAMP_SCALE = 6;
-    private static final ObjectMapper JSON_MAPPER = new ObjectMapper();
+    private static final ObjectMapper JSON_MAPPER = JsonMapper.builder()
+            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+            .build();
     private static final DateTimeFormatter LOCAL_DATE = DateTimeFormatter.ISO_LOCAL_DATE;
     private static final DateTimeFormatter LOCAL_TIMESTAMP = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
     private static final DateTimeFormatter OFFSET_TIMESTAMP = DateTimeFormatter.ISO_OFFSET_DATE_TIME;
@@ -199,7 +204,7 @@ public final class CsvDb2Converter {
         } catch (IllegalArgumentException ex) {
             throw ex;
         } catch (ArithmeticException | DateTimeParseException ex) {
-            throw invalid(column, "値を型へ変換できません", ex);
+            throw invalid(column, "値を型へ変換できません");
         }
     }
 
@@ -217,10 +222,21 @@ public final class CsvDb2Converter {
      */
     public static void bindRow(PreparedStatement statement, int firstIndex,
             List<String> rawValues, List<Column> columns) throws SQLException {
+        Objects.requireNonNull(rawValues, "rawValues");
+        bindRow(statement, firstIndex, rawValues, Collections.nCopies(rawValues.size(), false), columns);
+    }
+
+    /**
+     * 1行分の列値と引用状態を検証してからバインドする。
+     * 引用された文字列 {@code "\N"} は文字列値、未引用の {@code \N} はSQL NULLとなる。
+     */
+    public static void bindRow(PreparedStatement statement, int firstIndex,
+            List<String> rawValues, List<Boolean> quotedFields, List<Column> columns) throws SQLException {
         Objects.requireNonNull(statement, "statement");
         Objects.requireNonNull(rawValues, "rawValues");
+        Objects.requireNonNull(quotedFields, "quotedFields");
         Objects.requireNonNull(columns, "columns");
-        if (rawValues.size() != columns.size()) {
+        if (rawValues.size() != columns.size() || quotedFields.size() != columns.size()) {
             throw new IllegalArgumentException("値数と列定義数が一致しません");
         }
         if (firstIndex < 1) {
@@ -229,7 +245,7 @@ public final class CsvDb2Converter {
 
         List<Object> converted = new ArrayList<>(columns.size());
         for (int i = 0; i < columns.size(); i++) {
-            converted.add(convert(rawValues.get(i), columns.get(i)));
+            converted.add(convert(rawValues.get(i), columns.get(i), quotedFields.get(i)));
         }
         for (int i = 0; i < columns.size(); i++) {
             bindConverted(statement, firstIndex + i, converted.get(i), columns.get(i));
@@ -241,7 +257,7 @@ public final class CsvDb2Converter {
         try {
             return Long.valueOf(raw);
         } catch (NumberFormatException ex) {
-            throw invalid(column, "BIGINTの範囲を超えています", ex);
+            throw invalid(column, "BIGINTの範囲を超えています");
         }
     }
 
@@ -250,7 +266,7 @@ public final class CsvDb2Converter {
         try {
             return Integer.valueOf(raw);
         } catch (NumberFormatException ex) {
-            throw invalid(column, "INTEGERの範囲を超えています", ex);
+            throw invalid(column, "INTEGERの範囲を超えています");
         }
     }
 
@@ -259,7 +275,7 @@ public final class CsvDb2Converter {
         try {
             return Short.valueOf(raw);
         } catch (NumberFormatException ex) {
-            throw invalid(column, "SMALLINTの範囲を超えています", ex);
+            throw invalid(column, "SMALLINTの範囲を超えています");
         }
     }
 
@@ -278,7 +294,7 @@ public final class CsvDb2Converter {
             value = new BigDecimal(raw);
             value = value.setScale(column.scale(), RoundingMode.UNNECESSARY);
         } catch (NumberFormatException | ArithmeticException ex) {
-            throw invalid(column, "DECIMAL scaleを超過しています", ex);
+            throw invalid(column, "DECIMAL scaleを超過しています");
         }
         if (value.precision() > column.precision()) {
             throw invalid(column, "DECIMAL precisionを超過しています");
@@ -298,7 +314,7 @@ public final class CsvDb2Converter {
         try {
             return LocalDate.parse(raw, LOCAL_DATE);
         } catch (DateTimeParseException ex) {
-            throw invalid(column, "DATEはISO yyyy-MM-dd形式で指定してください", ex);
+            throw invalid(column, "DATEはISO yyyy-MM-dd形式で指定してください");
         }
     }
 
@@ -308,7 +324,7 @@ public final class CsvDb2Converter {
         try {
             return LocalDateTime.parse(normalized, LOCAL_TIMESTAMP);
         } catch (DateTimeParseException ex) {
-            throw invalid(column, "TIMESTAMPはタイムゾーンなしのISO日時で指定してください", ex);
+            throw invalid(column, "TIMESTAMPはタイムゾーンなしのISO日時で指定してください");
         }
     }
 
@@ -322,7 +338,7 @@ public final class CsvDb2Converter {
             Instant instant = source.toInstant();
             return LocalDateTime.ofInstant(instant, ZoneOffset.UTC);
         } catch (DateTimeParseException ex) {
-            throw invalid(column, "UTC_TIMESTAMPはUTC変換可能なoffset付きISO日時で指定してください", ex);
+            throw invalid(column, "UTC_TIMESTAMPはUTC変換可能なoffset付きISO日時で指定してください");
         }
     }
 
@@ -359,7 +375,7 @@ public final class CsvDb2Converter {
                 throw invalid(column, "UTF-8バイト長上限を超過しています");
             }
         } catch (CharacterCodingException ex) {
-            throw invalid(column, "UTF-8へ変換できない文字列です", ex);
+            throw invalid(column, "UTF-8へ変換できない文字列です");
         }
         return raw;
     }
@@ -376,7 +392,7 @@ public final class CsvDb2Converter {
             if (ex instanceof IllegalArgumentException illegalArgumentException) {
                 throw illegalArgumentException;
             }
-            throw invalid(column, "JSON構文が不正です", ex);
+            throw invalid(column, "JSON構文が不正です");
         }
     }
 
@@ -394,8 +410,8 @@ public final class CsvDb2Converter {
             case BOOLEAN -> statement.setBoolean(index, (Boolean) value);
             case DATE -> statement.setObject(index, (LocalDate) value, Types.DATE);
             case TIMESTAMP, UTC_TIMESTAMP -> statement.setObject(index, (LocalDateTime) value, Types.TIMESTAMP);
-                case CHAR, VARCHAR, JSON -> statement.setString(index, (String) value);
-                case CLOB -> statement.setCharacterStream(index,
+            case CHAR, VARCHAR, JSON -> statement.setString(index, (String) value);
+            case CLOB -> statement.setCharacterStream(index,
                     new StringReader((String) value), (long) ((String) value).length());
         }
     }
@@ -408,7 +424,4 @@ public final class CsvDb2Converter {
         return new IllegalArgumentException("列 " + column.name() + ": " + reason);
     }
 
-    private static IllegalArgumentException invalid(Column column, String reason, Exception cause) {
-        return new IllegalArgumentException("列 " + column.name() + ": " + reason, cause);
-    }
 }

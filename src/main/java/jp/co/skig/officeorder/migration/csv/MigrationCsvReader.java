@@ -4,42 +4,33 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PushbackInputStream;
+import java.io.PushbackReader;
 import java.io.Reader;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 
-import org.apache.commons.csv.CSVFormat;
-import org.apache.commons.csv.CSVParser;
-import org.apache.commons.csv.CSVRecord;
 import org.springframework.stereotype.Component;
 
 /**
- * PostgreSQL移行用CSVをUTF-8で読み取り、各データ行を順次処理する。
+ * Db2移行用CSVをUTF-8で逐次読み取り、各データ行とフィールドの引用状態を提供する。
  *
  * <p>値はCSVから読み取った文字列のまま渡す。NULLマーカーの {@code \N} と
- * 空文字の解釈は、後続の変換処理に委ねる。
+ * 空文字の解釈は後続の変換処理に委ね、引用状態は各データ行に保持する。
  */
 @Component
 public class MigrationCsvReader {
 
     private static final byte[] UTF_8_BOM = {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF};
-
-    private static final CSVFormat CSV_FORMAT = CSVFormat.DEFAULT.builder()
-            .setHeader()
-            .setSkipHeaderRecord(true)
-            .setIgnoreEmptyLines(false)
-            .setIgnoreSurroundingSpaces(false)
-            .setTrim(false)
-            .get();
 
     /**
      * CSVを読み込み、ヘッダーとデータ行を返す。
@@ -56,38 +47,62 @@ public class MigrationCsvReader {
         Objects.requireNonNull(csvPath, "csvPath must not be null");
         Objects.requireNonNull(rowConsumer, "rowConsumer must not be null");
 
+        try (CsvCursor cursor = openCursor(csvPath)) {
+            CsvRow row;
+            while ((row = cursor.next()) != null) {
+                rowConsumer.accept(row);
+            }
+            return new CsvReadResult(cursor.headers(), cursor.recordCount());
+        }
+    }
+
+    /**
+     * CSVを逐次読み込むカーソルを開く。引用状態も各行に保持する。
+     *
+     * @param csvPath CSVファイル
+     * @return 開いたカーソル
+     * @throws IOException ファイルが読めない、またはヘッダーが不正な場合
+     */
+    public CsvCursor openCursor(Path csvPath) throws IOException {
+        Objects.requireNonNull(csvPath, "csvPath must not be null");
+
         var decoder = StandardCharsets.UTF_8.newDecoder()
                 .onMalformedInput(CodingErrorAction.REPORT)
                 .onUnmappableCharacter(CodingErrorAction.REPORT);
-        try (PushbackInputStream input = new PushbackInputStream(Files.newInputStream(csvPath), UTF_8_BOM.length)) {
+        PushbackInputStream input = new PushbackInputStream(Files.newInputStream(csvPath), UTF_8_BOM.length);
+        Reader reader = null;
+        try {
             byte[] prefix = input.readNBytes(UTF_8_BOM.length);
-            if (!Arrays.equals(prefix, UTF_8_BOM)) {
+            if (!isUtf8Bom(prefix)) {
                 input.unread(prefix);
             }
 
-            try (Reader reader = new BufferedReader(new InputStreamReader(input, decoder));
-                    CSVParser parser = CSV_FORMAT.parse(reader)) {
-                List<String> headers = parser.getHeaderNames();
-                validateHeaders(csvPath, headers);
-
-                long recordNumber = 0;
-                for (CSVRecord record : parser) {
-                    if (!record.isConsistent()) {
-                        throw new IOException("CSV record " + (recordNumber + 1)
-                                + " has " + record.size() + " fields; expected " + headers.size()
-                                + " in " + csvPath);
-                    }
-
-                    List<String> fields = new ArrayList<>(headers.size());
-                    for (int i = 0; i < headers.size(); i++) {
-                        fields.add(record.get(i));
-                    }
-                    recordNumber++;
-                    rowConsumer.accept(new CsvRow(recordNumber, fields));
+            reader = new BufferedReader(new InputStreamReader(input, decoder));
+            return new CsvCursorImpl(csvPath, new PushbackReader(reader, 1));
+        } catch (IOException | RuntimeException ex) {
+            try {
+                if (reader != null) {
+                    reader.close();
+                } else {
+                    input.close();
                 }
-                return new CsvReadResult(headers, recordNumber);
+            } catch (IOException closeException) {
+                ex.addSuppressed(closeException);
+            }
+            throw ex;
+        }
+    }
+
+    private boolean isUtf8Bom(byte[] prefix) {
+        if (prefix.length != UTF_8_BOM.length) {
+            return false;
+        }
+        for (int i = 0; i < UTF_8_BOM.length; i++) {
+            if (prefix[i] != UTF_8_BOM[i]) {
+                return false;
             }
         }
+        return true;
     }
 
     private void validateHeaders(Path csvPath, List<String> headers) throws IOException {
@@ -100,9 +115,158 @@ public class MigrationCsvReader {
             if (header == null || header.isBlank()) {
                 throw new IOException("CSV contains an empty header in " + csvPath);
             }
-            if (!uniqueHeaders.add(header)) {
+            if (!uniqueHeaders.add(header.toLowerCase(Locale.ROOT))) {
                 throw new IOException("CSV contains a duplicate header in " + csvPath);
             }
+        }
+    }
+
+    public interface CsvCursor extends AutoCloseable {
+        List<String> headers();
+
+        CsvRow next() throws IOException;
+
+        long recordCount();
+
+        @Override
+        void close() throws IOException;
+    }
+
+    private final class CsvCursorImpl implements CsvCursor {
+        private final Path csvPath;
+        private final PushbackReader reader;
+        private final List<String> headers;
+        private long recordNumber;
+        private boolean closed;
+
+        private CsvCursorImpl(Path csvPath, PushbackReader reader) throws IOException {
+            this.csvPath = csvPath;
+            this.reader = reader;
+            ParsedRecord header = readRecord();
+            this.headers = header == null ? List.of() : header.fields();
+            validateHeaders(csvPath, headers);
+        }
+
+        @Override
+        public List<String> headers() {
+            return headers;
+        }
+
+        @Override
+        public CsvRow next() throws IOException {
+            if (closed) {
+                throw new IOException("CSV cursor is closed: " + csvPath);
+            }
+            ParsedRecord record = readRecord();
+            if (record == null) {
+                return null;
+            }
+            if (record.fields().size() != headers.size()) {
+                throw new IOException("CSV record " + (recordNumber + 1)
+                        + " has " + record.fields().size() + " fields; expected " + headers.size()
+                        + " in " + csvPath);
+            }
+            recordNumber++;
+            return new CsvRow(recordNumber, record.fields(), record.quotedFields());
+        }
+
+        @Override
+        public long recordCount() {
+            return recordNumber;
+        }
+
+        private ParsedRecord readRecord() throws IOException {
+            int current = reader.read();
+            if (current == -1) {
+                return null;
+            }
+
+            List<String> fields = new ArrayList<>();
+            List<Boolean> quotedFields = new ArrayList<>();
+            while (true) {
+                boolean quoted = current == '"';
+                StringBuilder field = new StringBuilder();
+                int delimiter;
+
+                if (quoted) {
+                    delimiter = readQuotedField(field);
+                } else {
+                    delimiter = readUnquotedField(current, field);
+                }
+
+                fields.add(field.toString());
+                quotedFields.add(quoted);
+
+                if (delimiter == ',') {
+                    current = reader.read();
+                    if (current == -1) {
+                        fields.add("");
+                        quotedFields.add(false);
+                        return new ParsedRecord(fields, quotedFields);
+                    }
+                    continue;
+                }
+                if (delimiter == '\r') {
+                    consumeLineFeed();
+                }
+                return new ParsedRecord(fields, quotedFields);
+            }
+        }
+
+        private int readQuotedField(StringBuilder field) throws IOException {
+            while (true) {
+                int current = reader.read();
+                if (current == -1) {
+                    throw new IOException("CSV contains an unclosed quoted field in " + csvPath);
+                }
+                if (current != '"') {
+                    field.append((char) current);
+                    continue;
+                }
+
+                int next = reader.read();
+                if (next == '"') {
+                    field.append('"');
+                    continue;
+                }
+                if (next == ',' || next == '\r' || next == '\n' || next == -1) {
+                    return next;
+                }
+                throw new IOException("CSV contains an invalid character after a quoted field in " + csvPath);
+            }
+        }
+
+        private int readUnquotedField(int current, StringBuilder field) throws IOException {
+            while (current != ',' && current != '\r' && current != '\n' && current != -1) {
+                if (current == '"') {
+                    throw new IOException("CSV contains a quote inside an unquoted field in " + csvPath);
+                }
+                field.append((char) current);
+                current = reader.read();
+            }
+            return current;
+        }
+
+        private void consumeLineFeed() throws IOException {
+            int next = reader.read();
+            if (next != '\n' && next != -1) {
+                reader.unread(next);
+            }
+        }
+
+        @Override
+        public void close() throws IOException {
+            if (!closed) {
+                closed = true;
+                reader.close();
+            }
+        }
+    }
+
+    private record ParsedRecord(List<String> fields, List<Boolean> quotedFields) {
+        private ParsedRecord {
+            fields = List.copyOf(fields);
+            quotedFields = List.copyOf(quotedFields);
         }
     }
 
@@ -111,10 +275,19 @@ public class MigrationCsvReader {
      *
      * @param recordNumber ヘッダーを除いた1始まりのレコード番号
      * @param fields CSVから読み取った文字列値
+     * @param quotedFields CSVフィールドごとの引用状態
      */
-    public record CsvRow(long recordNumber, List<String> fields) {
+    public record CsvRow(long recordNumber, List<String> fields, List<Boolean> quotedFields) {
+        public CsvRow(long recordNumber, List<String> fields) {
+            this(recordNumber, fields, Collections.nCopies(fields.size(), false));
+        }
+
         public CsvRow {
             fields = List.copyOf(fields);
+            quotedFields = List.copyOf(quotedFields);
+            if (fields.size() != quotedFields.size()) {
+                throw new IllegalArgumentException("CSV fields and quote flags must have equal sizes");
+            }
         }
     }
 
