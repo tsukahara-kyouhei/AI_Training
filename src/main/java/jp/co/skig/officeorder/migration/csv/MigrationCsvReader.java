@@ -206,8 +206,8 @@ public class MigrationCsvReader {
                     }
                     continue;
                 }
-                if (delimiter == '\r') {
-                    consumeLineFeed();
+                if (delimiter == '\r' || delimiter == '\n') {
+                    consumeRecordTerminator(delimiter);
                 }
                 return new ParsedRecord(fields, quotedFields);
             }
@@ -247,7 +247,10 @@ public class MigrationCsvReader {
             return current;
         }
 
-        private void consumeLineFeed() throws IOException {
+        private void consumeRecordTerminator(int delimiter) throws IOException {
+            if (delimiter != '\r') {
+                return;
+            }
             int next = reader.read();
             if (next != '\n' && next != -1) {
                 reader.unread(next);

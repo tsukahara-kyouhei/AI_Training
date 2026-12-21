@@ -42,6 +42,24 @@ class MigrationCsvReaderQuoteStateTest {
     }
 
     @Test
+    void consumesLineTerminatorsAfterQuotedFieldsAndAcceptsQuotedFieldAtEof() throws Exception {
+        for (String lineEnding : List.of("\n", "\r\n", "\r")) {
+            Path csv = tempDir.resolve("quoted-ending-" + System.nanoTime() + ".csv");
+            Files.writeString(csv,
+                    "id,name" + lineEnding + "1,\"Alice\"" + lineEnding + "2,\"Bob\"",
+                    StandardCharsets.UTF_8);
+
+            List<MigrationCsvReader.CsvRow> rows = new java.util.ArrayList<>();
+            MigrationCsvReader.CsvReadResult result = reader.read(csv, rows::add);
+
+            assertEquals(2, result.recordCount());
+            assertEquals(List.of("1", "Alice"), rows.get(0).fields());
+            assertEquals(List.of("2", "Bob"), rows.get(1).fields());
+            assertEquals(List.of(false, true), rows.get(0).quotedFields());
+        }
+    }
+
+    @Test
     void handlesTrailingEmptyFieldAndImmutableRows() throws Exception {
         MigrationCsvReader.CsvRow row = readOne("first,last\nvalue,");
         assertEquals(List.of("value", ""), row.fields());
@@ -78,6 +96,19 @@ class MigrationCsvReaderQuoteStateTest {
         assertCsvRejected("\n");
         assertCsvRejected(",name\n");
         assertCsvRejected("id,ID\n");
+    }
+
+    @Test
+    void preservesExistingEmptyRecordBehavior() throws Exception {
+        Path oneColumnCsv = tempDir.resolve("one-column-empty-record.csv");
+        Files.writeString(oneColumnCsv, "value\n\n", StandardCharsets.UTF_8);
+        List<MigrationCsvReader.CsvRow> rows = new java.util.ArrayList<>();
+
+        assertEquals(1, reader.read(oneColumnCsv, rows::add).recordCount());
+        assertEquals(List.of(""), rows.get(0).fields());
+        assertEquals(List.of(false), rows.get(0).quotedFields());
+
+        assertCsvRejected("first,second\n\n");
     }
 
     @Test

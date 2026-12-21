@@ -2,6 +2,7 @@ package jp.co.skig.officeorder.migration.jdbc;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Connection;
 import java.sql.BatchUpdateException;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
@@ -10,7 +11,9 @@ import java.sql.Types;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.IntStream;
 
 import jp.co.skig.officeorder.migration.transform.CsvDb2TableColumns;
 import org.junit.jupiter.api.AfterEach;
@@ -20,8 +23,12 @@ import org.springframework.batch.infrastructure.item.Chunk;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.PreparedStatementCallback;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+
+import javax.sql.DataSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -49,53 +56,50 @@ class Db2BatchWriterTest {
     }
 
     @Test
-    void registrationOrderMatchesAllThreeConfirmedPhases() {
-        List<List<String>> expectedPhases = List.of(
-                List.of("announcements", "members", "products", "colors",
-                        "desk_top_shapes", "desk_tastes", "chair_functions", "chair_materials",
-                        "chair_tastes", "storage_usages", "storage_tastes", "tax_rates",
-                        "coupons", "order_number_counters"),
-                List.of("inquiries", "member_additional_addresses", "product_review",
-                        "product_variants", "product_desk_attributes", "product_chair_attributes",
-                        "product_storage_attributes", "popular_product_rankings",
-                        "recommended_related_products", "member_favorites", "orders",
-                        "member_coupon_usage"),
-                List.of("order_items", "order_status_histories"));
-        List<String> expectedOrder = expectedPhases.stream().flatMap(List::stream).toList();
+    void registrationOrderIsDdlDerivedDeterministicAndIncludesEveryBusinessTable() {
+        List<Db2BatchWriter.ForeignKey> foreignKeys =
+                Db2BatchWriter.ddlForeignKeys(Path.of("sql", "db2", "schema"));
+        List<String> order = Db2BatchWriter.registrationOrder();
+        List<String> repeatedOrder = Db2BatchWriter.registrationOrder();
 
-        assertEquals(expectedPhases, Db2BatchWriter.phases());
-        assertEquals(expectedOrder, Db2BatchWriter.registrationOrder());
-        assertEquals(28, expectedOrder.size());
-        assertTrue(expectedOrder.stream().noneMatch(table -> table.startsWith("batch_")));
+        assertEquals(28, order.size());
+        assertEquals(28, Set.copyOf(order).size());
+        assertEquals(CsvDb2TableColumns.tableNames().stream()
+                .filter(table -> !table.startsWith("batch_")).collect(java.util.stream.Collectors.toSet()),
+                Set.copyOf(order));
+        assertTrue(order.stream().noneMatch(table -> table.startsWith("batch_")));
+        assertEquals(order, repeatedOrder);
+        for (Db2BatchWriter.ForeignKey foreignKey : foreignKeys) {
+            assertTrue(order.indexOf(foreignKey.parentTable()) < order.indexOf(foreignKey.childTable()),
+                    () -> "Parent must precede child for " + foreignKey);
+        }
+        Db2BatchWriter.validateRegistrationOrder(order);
     }
 
     @Test
     void ddlDependencyEdgesMatchBusinessForeignKeysAndDetectCyclesAndBadOrder() {
-        Set<Db2BatchWriter.Dependency> expectedDependencies = Set.of(
-                new Db2BatchWriter.Dependency("members", "inquiries"),
-                new Db2BatchWriter.Dependency("members", "member_additional_addresses"),
-                new Db2BatchWriter.Dependency("members", "product_review"),
-                new Db2BatchWriter.Dependency("members", "member_favorites"),
-                new Db2BatchWriter.Dependency("members", "orders"),
-                new Db2BatchWriter.Dependency("products", "product_review"),
-                new Db2BatchWriter.Dependency("products", "member_favorites"),
-                new Db2BatchWriter.Dependency("products", "product_variants"),
-                new Db2BatchWriter.Dependency("colors", "product_variants"),
-                new Db2BatchWriter.Dependency("products", "product_desk_attributes"),
-                new Db2BatchWriter.Dependency("desk_top_shapes", "product_desk_attributes"),
-                new Db2BatchWriter.Dependency("desk_tastes", "product_desk_attributes"),
-                new Db2BatchWriter.Dependency("products", "product_chair_attributes"),
-                new Db2BatchWriter.Dependency("chair_functions", "product_chair_attributes"),
-                new Db2BatchWriter.Dependency("chair_materials", "product_chair_attributes"),
-                new Db2BatchWriter.Dependency("chair_tastes", "product_chair_attributes"),
-                new Db2BatchWriter.Dependency("products", "product_storage_attributes"),
-                new Db2BatchWriter.Dependency("storage_usages", "product_storage_attributes"),
-                new Db2BatchWriter.Dependency("storage_tastes", "product_storage_attributes"),
-                new Db2BatchWriter.Dependency("coupons", "member_coupon_usage"),
-                new Db2BatchWriter.Dependency("orders", "order_items"),
-                new Db2BatchWriter.Dependency("orders", "order_status_histories"),
-                new Db2BatchWriter.Dependency("products", "popular_product_rankings"),
-                new Db2BatchWriter.Dependency("products", "recommended_related_products"));
+        List<Db2BatchWriter.ForeignKey> actualForeignKeys =
+                Db2BatchWriter.ddlForeignKeys(Path.of("sql", "db2", "schema"));
+        Set<Db2BatchWriter.Dependency> expectedDependencies = expectedBusinessDependencies();
+        assertEquals(25, actualForeignKeys.size());
+        assertEquals(expectedBusinessForeignKeys(), Set.copyOf(actualForeignKeys));
+        assertEquals(Map.ofEntries(
+                Map.entry("inquiries", 1L),
+                Map.entry("member_additional_addresses", 1L),
+                Map.entry("member_coupon_usage", 1L),
+                Map.entry("member_favorites", 2L),
+                Map.entry("order_items", 1L),
+                Map.entry("order_status_histories", 1L),
+                Map.entry("orders", 1L),
+                Map.entry("popular_product_rankings", 1L),
+                Map.entry("product_chair_attributes", 4L),
+                Map.entry("product_desk_attributes", 3L),
+                Map.entry("product_review", 2L),
+                Map.entry("product_storage_attributes", 3L),
+                Map.entry("product_variants", 2L),
+                Map.entry("recommended_related_products", 2L)),
+                actualForeignKeys.stream().collect(java.util.stream.Collectors.groupingBy(
+                        Db2BatchWriter.ForeignKey::childTable, java.util.stream.Collectors.counting())));
         assertEquals(expectedDependencies, Set.copyOf(Db2BatchWriter.ddlDependencies()));
 
         List<Db2BatchWriter.Dependency> cycle = new ArrayList<>(expectedDependencies);
@@ -103,12 +107,47 @@ class Db2BatchWriterTest {
         IllegalArgumentException cycleException = assertThrows(IllegalArgumentException.class,
                 () -> Db2BatchWriter.validateDependencies(Db2BatchWriter.registrationOrder(), cycle));
         assertTrue(cycleException.getMessage().contains("cycle"));
+        assertTrue(cycleException.getMessage().contains("members"));
+        assertTrue(cycleException.getMessage().contains("orders"));
 
         List<Db2BatchWriter.Dependency> reversed = List.of(
                 new Db2BatchWriter.Dependency("members", "announcements"));
         IllegalArgumentException orderException = assertThrows(IllegalArgumentException.class,
                 () -> Db2BatchWriter.validateDependencies(Db2BatchWriter.registrationOrder(), reversed));
         assertTrue(orderException.getMessage().contains("precede"));
+    }
+
+    @Test
+    void ddlParserPreservesAlterTableCompositeKeysAndIgnoresCommentsAndStrings() throws Exception {
+        Path ddlDirectory = createDdlFixture("""
+                /* REFERENCES block_fake (id) */
+                ALTER TABLE ORDERS
+                    ADD CONSTRAINT fk_orders_members
+                    FOREIGN KEY (member_id, other_id)
+                    REFERENCES DB2INST1.MEMBERS (id, other_id);
+                -- ALTER TABLE ORDERS ADD FOREIGN KEY (id) REFERENCES line_fake (id)
+                """);
+
+        List<Db2BatchWriter.ForeignKey> foreignKeys = Db2BatchWriter.ddlForeignKeys(ddlDirectory);
+
+        assertEquals(List.of(new Db2BatchWriter.ForeignKey(
+                "orders", "members", List.of("member_id", "other_id"), List.of("id", "other_id"))),
+                foreignKeys);
+    }
+
+    @Test
+    void rejectsForeignKeysQualifiedByAnotherSchema() throws Exception {
+        Path ddlDirectory = createDdlFixture("""
+                ALTER TABLE orders
+                    ADD CONSTRAINT fk_orders_members
+                    FOREIGN KEY (member_id)
+                    REFERENCES OTHER_SCHEMA.members (id);
+                """);
+
+        IllegalStateException exception = assertThrows(IllegalStateException.class,
+                () -> Db2BatchWriter.ddlForeignKeys(ddlDirectory));
+
+        assertTrue(exception.getMessage().contains("target schema"));
     }
 
     @Test
@@ -170,11 +209,13 @@ class Db2BatchWriterTest {
         Db2BatchWriter writer = new Db2BatchWriter(
                 mock(JdbcTemplate.class), tempDir, "DB2INST1", 10);
 
-        writer.validateUpdateCounts(new int[] {1, 2, Statement.SUCCESS_NO_INFO}, 3);
+        writer.validateUpdateCounts(new int[] {1, Statement.SUCCESS_NO_INFO}, 2);
         assertThrows(IllegalStateException.class,
                 () -> writer.validateUpdateCounts(new int[] {Statement.EXECUTE_FAILED}, 1));
         assertThrows(IllegalStateException.class, () -> writer.validateUpdateCounts(new int[] {0}, 1));
         assertThrows(IllegalStateException.class, () -> writer.validateUpdateCounts(new int[] {-4}, 1));
+        assertThrows(IllegalStateException.class, () -> writer.validateUpdateCounts(new int[] {2}, 1));
+        assertThrows(IllegalStateException.class, () -> writer.validateUpdateCounts(null, 1));
         assertThrows(IllegalStateException.class, () -> writer.validateUpdateCounts(new int[] {1}, 2));
     }
 
@@ -274,14 +315,174 @@ class Db2BatchWriterTest {
             assertTrue(sql.contains("INSERT INTO DB2INST1." + table.toUpperCase(java.util.Locale.ROOT)));
         }
 
-        Path badDirectory = tempDir.resolve("bad-insert");
-        Files.createDirectories(badDirectory);
-        Files.writeString(badDirectory.resolve("announcements.sql"),
-                "INSERT INTO <TARGET_SCHEMA>.ANNOUNCEMENTS (TITLE, ANNOUNCEMENT_ID) VALUES (?, ?)");
-        Db2BatchWriter mismatchedWriter = new Db2BatchWriter(
-                mock(JdbcTemplate.class), badDirectory, "DB2INST1", 10);
-        assertThrows(IllegalStateException.class,
-                () -> mismatchedWriter.loadAndValidateInsert("announcements"));
+        List<String> columns = CsvDb2TableColumns.forTable("announcements").stream()
+                .map(column -> column.name().toUpperCase(java.util.Locale.ROOT))
+                .toList();
+        String valid = insertSql("<TARGET_SCHEMA>", "ANNOUNCEMENTS", columns,
+                Collections.nCopies(columns.size(), "?"));
+        assertInvalidTemplate(valid + "\nDELETE FROM DB2INST1.ANNOUNCEMENTS;");
+        assertInvalidTemplate(valid + "\nINSERT INTO <TARGET_SCHEMA>.ANNOUNCEMENTS (ANNOUNCEMENT_ID) VALUES (?);");
+        assertInvalidTemplate(insertSql("<TARGET_SCHEMA>", "PRODUCTS", columns,
+                Collections.nCopies(columns.size(), "?")));
+        assertInvalidTemplate(insertSql("OTHER_SCHEMA", "ANNOUNCEMENTS", columns,
+                Collections.nCopies(columns.size(), "?")));
+        assertInvalidTemplate(insertSql("<TARGET_SCHEMA>", "ANNOUNCEMENTS",
+                List.of("TITLE", "ANNOUNCEMENT_ID"), List.of("?", "?")));
+        List<String> reversed = new ArrayList<>(columns);
+        Collections.reverse(reversed);
+        assertInvalidTemplate(insertSql("<TARGET_SCHEMA>", "ANNOUNCEMENTS", reversed,
+                Collections.nCopies(columns.size(), "?")));
+        assertInvalidTemplate(insertSql("<TARGET_SCHEMA>", "ANNOUNCEMENTS", columns,
+                Collections.nCopies(columns.size() - 1, "?")));
+        assertInvalidTemplate(insertSql("<TARGET_SCHEMA>", "ANNOUNCEMENTS", columns,
+                List.of("COALESCE(?)")));
+        assertInvalidTemplate("");
+
+        assertThrows(IllegalArgumentException.class,
+                () -> new Db2BatchWriter(mock(JdbcTemplate.class), badDirectory(),
+                        "DB2INST1;DROP", 10));
+    }
+
+    @Test
+    void doesNotLogUntrustedCsvFileNamesAsSupplied() {
+        Db2BatchWriter writer = new Db2BatchWriter(
+                mock(JdbcTemplate.class), tempDir, "DB2INST1", 10);
+
+        assertEquals("announcements.csv",
+                writer.safeCsvFileName("announcements", "announcements.csv"));
+        assertEquals("<csv-name-omitted>",
+                writer.safeCsvFileName("announcements", "..\\private" + (char) 10 + "data.csv"));
+        assertEquals("<csv-name-omitted>",
+                writer.safeCsvFileName("announcements", "customer-email-list.csv"));
+    }
+
+    @Test
+    void executesElevenRowsAsTwoBatchesAndRollbackCountsAllSubmittedRowsAsFailed() throws Exception {
+        PreparedStatement statement = mock(PreparedStatement.class);
+        when(statement.executeBatch()).thenReturn(successCounts(10)).thenThrow(
+                new BatchUpdateException("private", "23505", 1, new int[] {Statement.EXECUTE_FAILED}));
+        WriterFixture fixture = createFixture(statement, 10);
+        beginTransaction();
+
+        assertThrows(Db2BatchWriter.Db2BatchWriteException.class,
+                () -> fixture.writer().write(Chunk.of(rows(1, 11).toArray(Db2BatchWriter.Row[]::new))));
+
+        verify(statement, org.mockito.Mockito.times(2)).executeBatch();
+        completeTransaction(TransactionSynchronization.STATUS_ROLLED_BACK);
+        assertEquals(0, fixture.writer().counts().db2SuccessCount());
+        assertEquals(11, fixture.writer().counts().db2FailureCount());
+    }
+
+    @Test
+    void rollbackAfterBothElevenRowBatchesNeverCountsSuccessfulExecutionsAsCommitted() throws Exception {
+        PreparedStatement statement = mock(PreparedStatement.class);
+        when(statement.executeBatch()).thenReturn(successCounts(10), successCounts(1));
+        WriterFixture fixture = createFixture(statement, 10);
+        beginTransaction();
+
+        fixture.writer().write(Chunk.of(rows(1, 11).toArray(Db2BatchWriter.Row[]::new)));
+        assertEquals(0, fixture.writer().counts().db2SuccessCount());
+        verify(statement, org.mockito.Mockito.times(2)).executeBatch();
+        completeTransaction(TransactionSynchronization.STATUS_ROLLED_BACK);
+
+        assertEquals(0, fixture.writer().counts().db2SuccessCount());
+        assertEquals(11, fixture.writer().counts().db2FailureCount());
+    }
+
+    @Test
+    void secondBatchConversionFailureRollsBackFirstBatchWithoutCountingConversionAsDbFailure()
+            throws Exception {
+        PreparedStatement statement = mock(PreparedStatement.class);
+        when(statement.executeBatch()).thenReturn(successCounts(10));
+        WriterFixture fixture = createFixture(statement, 10);
+        List<Db2BatchWriter.Row> rows = rows(1, 11);
+        List<String> invalidFields = new ArrayList<>(Collections.nCopies(9, "\\N"));
+        invalidFields.set(0, "not-a-number");
+        rows.set(10, new Db2BatchWriter.Row(
+                "announcements", "announcements.csv", 11, invalidFields,
+                Collections.nCopies(9, false)));
+        beginTransaction();
+
+        assertThrows(IllegalArgumentException.class,
+                () -> fixture.writer().write(Chunk.of(rows.toArray(Db2BatchWriter.Row[]::new))));
+
+        verify(statement).executeBatch();
+        completeTransaction(TransactionSynchronization.STATUS_ROLLED_BACK);
+        assertEquals(10, fixture.writer().counts().conversionSuccessCount());
+        assertEquals(1, fixture.writer().counts().conversionFailureCount());
+        assertEquals(0, fixture.writer().counts().db2SuccessCount());
+        assertEquals(10, fixture.writer().counts().db2FailureCount());
+    }
+
+    @Test
+    void multipleWriteCallsInOneTransactionAreCountedOnceAfterCommit() throws Exception {
+        PreparedStatement statement = mock(PreparedStatement.class);
+        when(statement.executeBatch()).thenReturn(new int[] {1}, new int[] {1});
+        WriterFixture fixture = createFixture(statement, 10);
+        beginTransaction();
+
+        fixture.writer().write(Chunk.of(row(1)));
+        fixture.writer().write(Chunk.of(row(2)));
+        assertEquals(0, fixture.writer().counts().db2SuccessCount());
+        completeTransaction(TransactionSynchronization.STATUS_COMMITTED);
+
+        assertEquals(2, fixture.writer().counts().db2SuccessCount());
+        assertEquals(0, fixture.writer().counts().db2FailureCount());
+    }
+
+    @Test
+    void springDataSourceTransactionCommitsAndRollsBackJdbcTemplateWrites() throws Exception {
+        DataSource dataSource = mock(DataSource.class);
+        Connection connection = mock(Connection.class);
+        PreparedStatement statement = mock(PreparedStatement.class);
+        when(dataSource.getConnection()).thenReturn(connection);
+        when(connection.getAutoCommit()).thenReturn(true);
+        when(connection.prepareStatement(anyString())).thenReturn(statement);
+        when(statement.executeBatch()).thenReturn(new int[] {1}, new int[] {1});
+
+        Path sqlDirectory = tempDir.resolve("spring-transaction-inserts");
+        Files.createDirectories(sqlDirectory);
+        List<String> columns = CsvDb2TableColumns.forTable("announcements").stream()
+                .map(column -> column.name().toUpperCase(java.util.Locale.ROOT))
+                .toList();
+        Files.writeString(sqlDirectory.resolve("announcements.sql"),
+                insertSql("<TARGET_SCHEMA>", "ANNOUNCEMENTS", columns,
+                        Collections.nCopies(columns.size(), "?")));
+        Db2BatchWriter writer = new Db2BatchWriter(
+                new JdbcTemplate(dataSource), sqlDirectory, "DB2INST1", 10);
+        TransactionTemplate transactions = new TransactionTemplate(
+                new DataSourceTransactionManager(dataSource));
+
+        transactions.executeWithoutResult(status -> {
+            writer.write(Chunk.of(row(1)));
+            assertEquals(0, writer.counts().db2SuccessCount());
+        });
+        transactions.executeWithoutResult(status -> {
+            writer.write(Chunk.of(row(2)));
+            status.setRollbackOnly();
+        });
+
+        assertEquals(1, writer.counts().db2SuccessCount());
+        assertEquals(1, writer.counts().db2FailureCount());
+        verify(connection).commit();
+        verify(connection).rollback();
+    }
+
+    @Test
+    void stripsLineAndBlockCommentsBeforeValidatedInsertSql() throws Exception {
+        List<String> columns = CsvDb2TableColumns.forTable("announcements").stream()
+                .map(column -> column.name().toUpperCase(java.util.Locale.ROOT))
+                .toList();
+        String valid = insertSql("<TARGET_SCHEMA>", "ANNOUNCEMENTS", columns,
+                Collections.nCopies(columns.size(), "?"));
+        Path directory = tempDir.resolve("commented-insert");
+        Files.createDirectories(directory);
+        Files.writeString(directory.resolve("announcements.sql"),
+                "-- CRLF comment\r\n/* block\r\ncomment */\r\n" + valid);
+
+        Db2BatchWriter writer = new Db2BatchWriter(mock(JdbcTemplate.class), directory, "DB2INST1", 10);
+
+        assertTrue(writer.loadAndValidateInsert("announcements").startsWith("INSERT INTO DB2INST1."));
     }
 
     private WriterFixture createFixture(int[] updateCounts) throws Exception {
@@ -291,6 +492,10 @@ class Db2BatchWriterTest {
     }
 
     private WriterFixture createFixture(PreparedStatement statement) throws Exception {
+        return createFixture(statement, 10);
+    }
+
+    private WriterFixture createFixture(PreparedStatement statement, int batchSize) throws Exception {
         JdbcTemplate jdbcTemplate = mock(JdbcTemplate.class);
         doAnswer(invocation -> {
             PreparedStatementCallback<int[]> callback = invocation.getArgument(1);
@@ -310,10 +515,123 @@ class Db2BatchWriterTest {
                 .toList();
         String placeholders = String.join(", ", Collections.nCopies(columns.size(), "?"));
         Files.writeString(sqlDirectory.resolve("announcements.sql"),
-                "INSERT INTO <TARGET_SCHEMA>.ANNOUNCEMENTS (" + String.join(", ", columns)
-                        + ") VALUES (" + placeholders + ");");
+                insertSql("<TARGET_SCHEMA>", "ANNOUNCEMENTS", columns,
+                        Collections.nCopies(columns.size(), "?")));
         return new WriterFixture(new Db2BatchWriter(
-                jdbcTemplate, sqlDirectory, "DB2INST1", 10), statement);
+                jdbcTemplate, sqlDirectory, "DB2INST1", batchSize), statement);
+    }
+
+    private List<Db2BatchWriter.Row> rows(long firstRecord, int count) {
+        return IntStream.range(0, count)
+                .mapToObj(index -> row(firstRecord + index))
+                .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+    }
+
+    private String insertSql(String schema, String table, List<String> columns, List<String> values) {
+        return "INSERT INTO " + schema + "." + table + " ("
+                + String.join(", ", columns) + ") VALUES ("
+                + String.join(", ", values) + ");";
+    }
+
+    private int[] successCounts(int count) {
+        int[] counts = new int[count];
+        java.util.Arrays.fill(counts, 1);
+        return counts;
+    }
+
+    private void assertInvalidTemplate(String template) throws Exception {
+        Path badDirectory = tempDir.resolve("bad-insert-" + System.nanoTime());
+        Files.createDirectories(badDirectory);
+        Files.writeString(badDirectory.resolve("announcements.sql"), template);
+        Db2BatchWriter writer = new Db2BatchWriter(
+                mock(JdbcTemplate.class), badDirectory, "DB2INST1", 10);
+        assertThrows(IllegalStateException.class, () -> writer.loadAndValidateInsert("announcements"));
+    }
+
+    private Path badDirectory() throws Exception {
+        Path directory = tempDir.resolve("schema-validation-" + System.nanoTime());
+        Files.createDirectories(directory);
+        return directory;
+    }
+
+    private Set<Db2BatchWriter.Dependency> expectedBusinessDependencies() {
+        return Set.of(
+                new Db2BatchWriter.Dependency("members", "inquiries"),
+                new Db2BatchWriter.Dependency("members", "member_additional_addresses"),
+                new Db2BatchWriter.Dependency("members", "product_review"),
+                new Db2BatchWriter.Dependency("members", "member_favorites"),
+                new Db2BatchWriter.Dependency("members", "orders"),
+                new Db2BatchWriter.Dependency("products", "product_review"),
+                new Db2BatchWriter.Dependency("products", "member_favorites"),
+                new Db2BatchWriter.Dependency("products", "product_variants"),
+                new Db2BatchWriter.Dependency("colors", "product_variants"),
+                new Db2BatchWriter.Dependency("products", "product_desk_attributes"),
+                new Db2BatchWriter.Dependency("desk_top_shapes", "product_desk_attributes"),
+                new Db2BatchWriter.Dependency("desk_tastes", "product_desk_attributes"),
+                new Db2BatchWriter.Dependency("products", "product_chair_attributes"),
+                new Db2BatchWriter.Dependency("chair_functions", "product_chair_attributes"),
+                new Db2BatchWriter.Dependency("chair_materials", "product_chair_attributes"),
+                new Db2BatchWriter.Dependency("chair_tastes", "product_chair_attributes"),
+                new Db2BatchWriter.Dependency("products", "product_storage_attributes"),
+                new Db2BatchWriter.Dependency("storage_usages", "product_storage_attributes"),
+                new Db2BatchWriter.Dependency("storage_tastes", "product_storage_attributes"),
+                new Db2BatchWriter.Dependency("coupons", "member_coupon_usage"),
+                new Db2BatchWriter.Dependency("orders", "order_items"),
+                new Db2BatchWriter.Dependency("orders", "order_status_histories"),
+                new Db2BatchWriter.Dependency("products", "popular_product_rankings"),
+                new Db2BatchWriter.Dependency("products", "recommended_related_products"));
+    }
+
+    private Set<Db2BatchWriter.ForeignKey> expectedBusinessForeignKeys() {
+        return Set.of(
+                foreignKey("product_variants", "product_id", "products", "product_id"),
+                foreignKey("product_variants", "color_id", "colors", "color_id"),
+                foreignKey("product_desk_attributes", "product_id", "products", "product_id"),
+                foreignKey("product_desk_attributes", "top_shape_id", "desk_top_shapes", "top_shape_id"),
+                foreignKey("product_desk_attributes", "taste_id", "desk_tastes", "taste_id"),
+                foreignKey("product_chair_attributes", "product_id", "products", "product_id"),
+                foreignKey("product_chair_attributes", "function_id", "chair_functions", "function_id"),
+                foreignKey("product_chair_attributes", "material_id", "chair_materials", "material_id"),
+                foreignKey("product_chair_attributes", "taste_id", "chair_tastes", "taste_id"),
+                foreignKey("product_storage_attributes", "product_id", "products", "product_id"),
+                foreignKey("product_storage_attributes", "usage_id", "storage_usages", "usage_id"),
+                foreignKey("product_storage_attributes", "taste_id", "storage_tastes", "taste_id"),
+                foreignKey("member_additional_addresses", "member_id", "members", "member_id"),
+                foreignKey("product_review", "member_id", "members", "member_id"),
+                foreignKey("product_review", "product_id", "products", "product_id"),
+                foreignKey("inquiries", "member_id", "members", "member_id"),
+                foreignKey("orders", "member_id", "members", "member_id"),
+                foreignKey("order_items", "order_id", "orders", "order_id"),
+                foreignKey("order_status_histories", "order_id", "orders", "order_id"),
+                foreignKey("member_coupon_usage", "coupon_id", "coupons", "coupon_id"),
+                foreignKey("member_favorites", "member_id", "members", "member_id"),
+                foreignKey("member_favorites", "product_id", "products", "product_id"),
+                foreignKey("popular_product_rankings", "product_id", "products", "product_id"),
+                foreignKey("recommended_related_products", "source_product_id", "products", "product_id"),
+                foreignKey("recommended_related_products", "recommended_product_id", "products", "product_id"));
+    }
+
+    private Db2BatchWriter.ForeignKey foreignKey(
+            String child, String childColumn, String parent, String parentColumn) {
+        return new Db2BatchWriter.ForeignKey(
+                child, parent, List.of(childColumn), List.of(parentColumn));
+    }
+
+    private Path createDdlFixture(String extraDdl) throws Exception {
+        Path ddlDirectory = tempDir.resolve("ddl-fixture-" + System.nanoTime());
+        Files.createDirectories(ddlDirectory);
+        StringBuilder ddl = new StringBuilder();
+        for (String table : CsvDb2TableColumns.tableNames()) {
+            if (table.equals("orders")) {
+                ddl.append("CREATE TABLE orders (id INT, member_id INT, other_id INT, ")
+                        .append("note VARCHAR(100) DEFAULT 'REFERENCES fake_table (id)');\n");
+            } else {
+                ddl.append("CREATE TABLE ").append(table).append(" (id INT);\n");
+            }
+        }
+        ddl.append(extraDdl);
+        Files.writeString(ddlDirectory.resolve("test.sql"), ddl);
+        return ddlDirectory;
     }
 
     private Db2BatchWriter.Row row(long recordNumber) {

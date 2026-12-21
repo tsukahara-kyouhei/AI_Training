@@ -382,6 +382,9 @@ public final class CsvDb2Converter {
 
     private static String validateJson(String raw, Column column) {
         validateText(raw, column);
+        if (raw.isBlank()) {
+            throw invalid(column, "JSONが空です");
+        }
         try {
             JsonNode parsed = JSON_MAPPER.readTree(raw);
             if (parsed == null) {
