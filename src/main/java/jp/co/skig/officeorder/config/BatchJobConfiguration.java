@@ -58,7 +58,7 @@ public class BatchJobConfiguration {
                 .tasklet((contribution, chunkContext) -> {
                     LocalDate rankingDate = LocalDate.now(appClock);
                     batchJobService.executePopularRanking(rankingDate);
-                    return null;
+                    return RepeatStatus.FINISHED;
                 }, transactionManager)
                 .build();
     }

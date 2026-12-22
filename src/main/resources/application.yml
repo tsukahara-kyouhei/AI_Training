@@ -18,6 +18,9 @@ spring:
   batch:
     job:
       enabled: false
+    jdbc:
+      initialize-schema: never
+      isolation-level-for-create: read_committed  
 
 server:
   port: 8080

@@ -21,7 +21,6 @@ import org.springframework.context.support.MessageSourceAccessor;
 import org.springframework.batch.core.job.JobExecution;
 import org.springframework.batch.core.job.JobInstance;
 import org.springframework.batch.core.repository.JobRepository;
-import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.batch.core.launch.JobOperator;
 import org.springframework.stereotype.Service;
 
@@ -147,7 +146,7 @@ public class BatchExecutionService {
         }
         boolean stopAccepted;
         try {
-            stopAccepted = jobOperator.stop(executionId);
+            stopAccepted = jobOperator.stop(execution);
         } catch (Exception ex) {
             throw new IllegalStateException(message("business.batch.stopFailed"), ex);
         }
