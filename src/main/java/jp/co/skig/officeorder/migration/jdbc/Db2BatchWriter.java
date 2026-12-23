@@ -400,7 +400,10 @@ public class Db2BatchWriter implements ItemWriter<Db2BatchWriter.Row> {
         if (placeholders != configuredColumns.size()) {
             throw new IllegalStateException("INSERT placeholder count does not match the approved column definition");
         }
-        return statement.replace("<TARGET_SCHEMA>", targetSchema);
+        String executableSql = statement.endsWith(";")
+            ? statement.substring(0, statement.length() - 1).trim()
+            : statement;
+        return executableSql.replace("<TARGET_SCHEMA>", targetSchema);
     }
 
     private String removeLeadingComments(String template) {

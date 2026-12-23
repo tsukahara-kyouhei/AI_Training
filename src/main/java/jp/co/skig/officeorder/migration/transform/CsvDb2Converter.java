@@ -303,10 +303,10 @@ public final class CsvDb2Converter {
     }
 
     private static Boolean parseBoolean(String raw, Column column) {
-        return switch (raw) {
-            case "t" -> Boolean.TRUE;
-            case "f" -> Boolean.FALSE;
-            default -> throw invalid(column, "真偽値はtまたはfで指定してください");
+        return switch (raw.trim().toLowerCase(java.util.Locale.ROOT)) {
+            case "t", "true", "1" -> Boolean.TRUE;
+            case "f", "false", "0" -> Boolean.FALSE;
+            default -> throw invalid(column, "真偽値はt/f、true/false、1/0で指定してください");
         };
     }
 
@@ -319,8 +319,11 @@ public final class CsvDb2Converter {
     }
 
     private static LocalDateTime parseLocalTimestamp(String raw, Column column) {
-        String normalized = normalizeTimestampSeparator(raw);
+        String normalized = normalizeTimestampSeparator(raw.trim());
         requireAtMostMicroseconds(normalized, column);
+        if (hasOffset(normalized)) {
+            return parseUtcTimestamp(normalized, column);
+        }
         try {
             return LocalDateTime.parse(normalized, LOCAL_TIMESTAMP);
         } catch (DateTimeParseException ex) {
@@ -329,7 +332,7 @@ public final class CsvDb2Converter {
     }
 
     private static LocalDateTime parseUtcTimestamp(String raw, Column column) {
-        String normalized = normalizeTimestampSeparator(raw);
+        String normalized = normalizeTimestampSeparator(raw.trim());
         requireAtMostMicroseconds(normalized, column);
         // PostgreSQL UTC CSV出力は一般に +00 を使うため、ISO offset表記へ整える。
         normalized = normalized.replaceFirst("([+-]\\d{2})$", "$1:00");
@@ -340,6 +343,11 @@ public final class CsvDb2Converter {
         } catch (DateTimeParseException ex) {
             throw invalid(column, "UTC_TIMESTAMPはUTC変換可能なoffset付きISO日時で指定してください");
         }
+    }
+
+    private static boolean hasOffset(String timestamp) {
+        return timestamp.endsWith("Z") || timestamp.endsWith("z")
+                || timestamp.matches(".*[+-]\\d{2}(?::?\\d{2})?$");
     }
 
     private static String normalizeTimestampSeparator(String raw) {
@@ -410,9 +418,10 @@ public final class CsvDb2Converter {
             case INTEGER -> statement.setInt(index, (Integer) value);
             case SMALLINT -> statement.setShort(index, (Short) value);
             case DECIMAL -> statement.setBigDecimal(index, (BigDecimal) value);
-            case BOOLEAN -> statement.setBoolean(index, (Boolean) value);
+                case BOOLEAN -> statement.setObject(index, value, Types.BOOLEAN);
             case DATE -> statement.setObject(index, (LocalDate) value, Types.DATE);
-            case TIMESTAMP, UTC_TIMESTAMP -> statement.setObject(index, (LocalDateTime) value, Types.TIMESTAMP);
+                case TIMESTAMP, UTC_TIMESTAMP -> statement.setObject(index,
+                    java.sql.Timestamp.valueOf((LocalDateTime) value), Types.TIMESTAMP);
             case CHAR, VARCHAR, JSON -> statement.setString(index, (String) value);
             case CLOB -> statement.setCharacterStream(index,
                     new StringReader((String) value), (long) ((String) value).length());

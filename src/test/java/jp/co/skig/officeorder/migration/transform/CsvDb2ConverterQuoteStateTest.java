@@ -1,6 +1,7 @@
 package jp.co.skig.officeorder.migration.transform;
 
 import java.sql.PreparedStatement;
+import java.sql.Timestamp;
 import java.sql.Types;
 import java.io.Reader;
 import java.io.StringWriter;
@@ -98,11 +99,30 @@ class CsvDb2ConverterQuoteStateTest {
                         CsvDb2Converter.Column.clob("body")));
 
         verify(statement).setObject(1, LocalDate.parse("2026-12-18"), Types.DATE);
-        verify(statement).setObject(2, LocalDateTime.parse("2026-12-18T12:34:56.123456"),
-                Types.TIMESTAMP);
-        verify(statement).setObject(3, LocalDateTime.parse("2026-12-18T03:34:56.123456"),
-                Types.TIMESTAMP);
+        verify(statement).setObject(2,
+                Timestamp.valueOf(LocalDateTime.parse("2026-12-18T12:34:56.123456")), Types.TIMESTAMP);
+        verify(statement).setObject(3,
+                Timestamp.valueOf(LocalDateTime.parse("2026-12-18T03:34:56.123456")), Types.TIMESTAMP);
         verify(statement).setCharacterStream(eq(4), any(Reader.class), eq(4L));
+    }
+
+    @Test
+    void bindsBooleanAndTimestampWithExplicitDb2JdbcTypes() throws Exception {
+        PreparedStatement statement = mock(PreparedStatement.class);
+
+        CsvDb2Converter.bindRow(statement, 1,
+                List.of(" T ", "2026-11-05 08:17:58.131304+00", "\\N", "\\N"),
+                List.of(false, false, false, false),
+                List.of(CsvDb2Converter.Column.bool("is_active"),
+                        CsvDb2Converter.Column.utcTimestamp("created_at"),
+                        CsvDb2Converter.Column.bool("nullable_boolean"),
+                        CsvDb2Converter.Column.timestamp("nullable_timestamp")));
+
+        verify(statement).setObject(1, Boolean.TRUE, Types.BOOLEAN);
+        verify(statement).setObject(2,
+                Timestamp.valueOf(LocalDateTime.parse("2026-11-05T08:17:58.131304")), Types.TIMESTAMP);
+        verify(statement).setNull(3, Types.BOOLEAN);
+        verify(statement).setNull(4, Types.TIMESTAMP);
     }
 
     @Test

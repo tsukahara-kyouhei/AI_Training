@@ -57,19 +57,25 @@ class CsvDb2ConverterTest {
     void convertsBooleanDateLocalTimestampAndUtcTimestamp() {
         assertEquals(Boolean.TRUE, convert("t", Column.bool("enabled")));
         assertEquals(Boolean.FALSE, convert("f", Column.bool("enabled")));
+        assertEquals(Boolean.TRUE, convert(" TRUE ", Column.bool("enabled")));
+        assertEquals(Boolean.FALSE, convert("False", Column.bool("enabled")));
+        assertEquals(Boolean.TRUE, convert("1", Column.bool("enabled")));
+        assertEquals(Boolean.FALSE, convert(" 0 ", Column.bool("enabled")));
         assertEquals(LocalDate.parse("2026-12-17"), convert("2026-12-17", Column.date("created_on")));
         assertEquals(LocalDateTime.parse("2026-12-17T12:34:56.123456"),
                 convert("2026-12-17 12:34:56.123456", Column.timestamp("created_at")));
         assertEquals(LocalDateTime.parse("2026-12-17T10:34:56.123456"),
                 convert("2026-12-17 12:34:56.123456+02", Column.utcTimestamp("occurred_at")));
 
-        assertThrows(IllegalArgumentException.class, () -> convert("true", Column.bool("enabled")));
-        assertThrows(IllegalArgumentException.class,
-                () -> convert("2026-12-17T12:34:56+09:00", Column.timestamp("created_at")));
+        assertThrows(IllegalArgumentException.class, () -> convert("yes", Column.bool("enabled")));
+        assertEquals(LocalDateTime.parse("2026-12-17T03:34:56"),
+                convert("2026-12-17T12:34:56+09:00", Column.timestamp("created_at")));
         assertThrows(IllegalArgumentException.class,
                 () -> convert("2026-12-17T12:34:56", Column.utcTimestamp("occurred_at")));
         assertThrows(IllegalArgumentException.class,
                 () -> convert("2026-12-17T12:34:56.1234567Z", Column.utcTimestamp("occurred_at")));
+        assertEquals(LocalDateTime.parse("2026-12-17T10:34:56.123456"),
+                convert("2026-12-17 12:34:56.123456+02", Column.timestamp("created_at")));
     }
 
     @Test

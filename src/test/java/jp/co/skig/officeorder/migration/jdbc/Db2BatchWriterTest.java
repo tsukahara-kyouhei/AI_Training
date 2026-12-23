@@ -313,6 +313,10 @@ class Db2BatchWriterTest {
         for (String table : Db2BatchWriter.registrationOrder()) {
             String sql = writer.loadAndValidateInsert(table);
             assertTrue(sql.contains("INSERT INTO DB2INST1." + table.toUpperCase(java.util.Locale.ROOT)));
+                        assertFalse(sql.stripTrailing().endsWith(";"), "JDBC SQL must not include a CLP terminator: " + table);
+                        assertEquals(CsvDb2TableColumns.forTable(table).size(),
+                                        sql.chars().filter(character -> character == '?').count(),
+                                        "parameter marker count must match configured columns: " + table);
         }
 
         List<String> columns = CsvDb2TableColumns.forTable("announcements").stream()
