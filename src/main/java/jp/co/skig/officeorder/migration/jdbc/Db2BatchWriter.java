@@ -46,19 +46,28 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 /**
  * Writes one table's CSV rows using the current Spring Batch chunk transaction.
  *
- * <p>Each Step must use this writer with one table at a time, and the Job must chain
- * the table Steps in {@link #tableRegistrationOrder()}. Connection and statement lifecycle,
- * commit, and rollback are managed by Spring.</p>
+ * <p>
+ * Each Step must use this writer with one table at a time, and the Job must
+ * chain
+ * the table Steps in {@link #tableRegistrationOrder()}. Connection and
+ * statement lifecycle,
+ * commit, and rollback are managed by Spring.
+ * </p>
  */
 @Component
 public class Db2BatchWriter implements ItemWriter<Db2BatchWriter.Row> {
 
     private static final Logger log = LoggerFactory.getLogger(Db2BatchWriter.class);
     private static final Path DEFAULT_DDL_DIRECTORY = Path.of("sql", "db2", "schema");
-    private static final Set<String> BATCH_METADATA_TABLES = Set.of(
-            "batch_job_execution", "batch_job_execution_context", "batch_job_execution_params",
-            "batch_job_instance", "batch_step_execution", "batch_step_execution_context");
-    private static final Set<String> BUSINESS_TABLES = businessTableNames();
+    /*
+     * private static final Set<String> BATCH_METADATA_TABLES = Set.of(
+     * "batch_job_execution", "batch_job_execution_context",
+     * "batch_job_execution_params",
+     * "batch_job_instance", "batch_step_execution",
+     * "batch_step_execution_context");
+     * private static final Set<String> BUSINESS_TABLES = businessTableNames();
+     */
+    private static final Set<String> MIGRATION_TABLES = migrationTableNames();
     private static final Pattern INSERT_TEMPLATE = Pattern.compile(
             "(?is)^INSERT\\s+INTO\\s+<TARGET_SCHEMA>\\.([A-Z][A-Z0-9_]*)\\s*"
                     + "\\(([^()]*)\\)\\s*VALUES\\s*\\(([^()]*)\\)\\s*;?\\s*$");
@@ -129,7 +138,7 @@ public class Db2BatchWriter implements ItemWriter<Db2BatchWriter.Row> {
         DdlMetadata ddl = readDdlMetadata(ddlDirectory, targetSchema);
         this.foreignKeys = ddl.foreignKeys();
         this.dependencies = dependenciesFrom(this.foreignKeys);
-        this.registrationOrder = topologicalOrder(BUSINESS_TABLES, dependencies);
+        this.registrationOrder = topologicalOrder(MIGRATION_TABLES, dependencies);
         validateRegistrationOrder(registrationOrder, dependencies);
         this.jdbcTemplate = jdbcTemplate;
         this.insertSqlDirectory = insertSqlDirectory;
@@ -140,7 +149,9 @@ public class Db2BatchWriter implements ItemWriter<Db2BatchWriter.Row> {
                 registrationOrder, foreignKeys.size(), dependencies);
     }
 
-    /** Resolves the deterministic table order from the configured Db2 DDL directory. */
+    /**
+     * Resolves the deterministic table order from the configured Db2 DDL directory.
+     */
     public static List<String> registrationOrder() {
         return registrationOrder(DEFAULT_DDL_DIRECTORY);
     }
@@ -151,7 +162,7 @@ public class Db2BatchWriter implements ItemWriter<Db2BatchWriter.Row> {
     }
 
     public static List<String> registrationOrder(Path ddlDirectory, String targetSchema) {
-        return topologicalOrder(BUSINESS_TABLES,
+        return topologicalOrder(MIGRATION_TABLES,
                 dependenciesFrom(readDdlMetadata(ddlDirectory, targetSchema).foreignKeys()));
     }
 
@@ -171,7 +182,9 @@ public class Db2BatchWriter implements ItemWriter<Db2BatchWriter.Row> {
         validateRegistrationOrder(order, ddlDependencies());
     }
 
-    /** Returns the order resolved from the DDL directory configured for this writer. */
+    /**
+     * Returns the order resolved from the DDL directory configured for this writer.
+     */
     public List<String> tableRegistrationOrder() {
         return registrationOrder;
     }
@@ -179,7 +192,7 @@ public class Db2BatchWriter implements ItemWriter<Db2BatchWriter.Row> {
     private static void validateRegistrationOrder(List<String> order, List<Dependency> dependencies) {
         validateDependencies(order, dependencies);
         List<String> normalizedOrder = order.stream().map(Db2BatchWriter::normalizeTable).toList();
-        if (!topologicalOrder(BUSINESS_TABLES, dependencies).equals(normalizedOrder)) {
+        if (!topologicalOrder(MIGRATION_TABLES, dependencies).equals(normalizedOrder)) {
             throw new IllegalArgumentException("Migration order is not the deterministic DDL-derived order");
         }
     }
@@ -210,7 +223,7 @@ public class Db2BatchWriter implements ItemWriter<Db2BatchWriter.Row> {
         if (tables.size() != normalizedOrder.size()) {
             throw new IllegalArgumentException("Migration order contains duplicate tables");
         }
-        if (!tables.equals(BUSINESS_TABLES)) {
+        if (!tables.equals(MIGRATION_TABLES)) {
             throw new IllegalArgumentException("Migration order has missing or unexpected tables");
         }
 
@@ -223,7 +236,7 @@ public class Db2BatchWriter implements ItemWriter<Db2BatchWriter.Row> {
             String parent = normalizeTable(dependency.parent());
             String child = normalizeTable(dependency.child());
             if (!tables.contains(parent) || !tables.contains(child)) {
-                throw new IllegalArgumentException("Dependency references a table outside the business migration plan");
+                throw new IllegalArgumentException("Dependency references a table outside the migration plan");
             }
         }
 
@@ -261,7 +274,7 @@ public class Db2BatchWriter implements ItemWriter<Db2BatchWriter.Row> {
             }
         }
         if (!registrationOrder.contains(table)) {
-            throw new IllegalArgumentException("Table is not a business migration target: " + table);
+            throw new IllegalArgumentException("Table is not a migration target: " + table);
         }
 
         List<Column> columns = CsvDb2TableColumns.forTable(table);
@@ -277,7 +290,8 @@ public class Db2BatchWriter implements ItemWriter<Db2BatchWriter.Row> {
                     // Counts become successful only after the Spring-managed chunk commits.
                     db2SuccessCount.add(transactionCounts.executedRows());
                 } else {
-                    // Every row submitted to executeBatch() in a rolled-back chunk failed to persist.
+                    // Every row submitted to executeBatch() in a rolled-back chunk failed to
+                    // persist.
                     db2FailureCount.add(transactionCounts.attemptedRows());
                 }
                 log.info("Db2 INSERT chunk completed: table={}, csv={}, outcome={}, chunkRows={}, counts={}",
@@ -319,7 +333,10 @@ public class Db2BatchWriter implements ItemWriter<Db2BatchWriter.Row> {
         }
     }
 
-    /** Returns row counts observed by this writer instance; they are not restart-persistent. */
+    /**
+     * Returns row counts observed by this writer instance; they are not
+     * restart-persistent.
+     */
     public InsertResult counts() {
         return new InsertResult(csvReadCount.sum(), conversionSuccessCount.sum(),
                 conversionFailureCount.sum(), db2SuccessCount.sum(), db2FailureCount.sum());
@@ -360,7 +377,7 @@ public class Db2BatchWriter implements ItemWriter<Db2BatchWriter.Row> {
     String loadAndValidateInsert(String table) {
         String normalizedTable = normalizeTable(table);
         if (!registrationOrder.contains(normalizedTable)) {
-            throw new IllegalArgumentException("Table is not a business migration target");
+            throw new IllegalArgumentException("Table is not a migration target");
         }
         Path sqlPath = insertSqlDirectory.resolve(normalizedTable + ".sql");
         final String template;
@@ -490,8 +507,10 @@ public class Db2BatchWriter implements ItemWriter<Db2BatchWriter.Row> {
         BatchUpdateException batchException = findBatchUpdateException(error);
         String failedRecords = failedRecordRange(batch, batchException);
         String exceptionType = sqlException == null
-                ? error.getClass().getSimpleName() : sqlException.getClass().getSimpleName();
-        log.error("Db2 INSERT failed: table={}, csv={}, records={}, SQLState={}, errorCode={}, exceptionType={}, reason={}",
+                ? error.getClass().getSimpleName()
+                : sqlException.getClass().getSimpleName();
+        log.error(
+                "Db2 INSERT failed: table={}, csv={}, records={}, SQLState={}, errorCode={}, exceptionType={}, reason={}",
                 table, csvFile, failedRecords, sqlState, errorCode, exceptionType,
                 "JDBC INSERTに失敗しました");
     }
@@ -573,7 +592,8 @@ public class Db2BatchWriter implements ItemWriter<Db2BatchWriter.Row> {
 
     private String safeSqlState(String sqlState) {
         return sqlState != null && sqlState.matches("[A-Za-z0-9]{5}")
-                ? sqlState : "unknown";
+                ? sqlState
+                : "unknown";
     }
 
     String safeCsvFileName(String table, String csvFileName) {
@@ -589,12 +609,31 @@ public class Db2BatchWriter implements ItemWriter<Db2BatchWriter.Row> {
         return "CSV値を定義済みのDb2型へ変換できませんでした";
     }
 
-    private static Set<String> businessTableNames() {
+    /*
+     * private static Set<String> businessTableNames() {
+     * Set<String> tables = new HashSet<>(CsvDb2TableColumns.tableNames());
+     * tables.removeAll(BATCH_METADATA_TABLES);
+     * if (tables.size() != 28) {
+     * throw new
+     * IllegalStateException("CsvDb2TableColumns must define exactly 28 business tables"
+     * );
+     * }
+     * return Collections.unmodifiableSet(tables);
+     * }
+     */
+    private static Set<String> migrationTableNames() {
         Set<String> tables = new HashSet<>(CsvDb2TableColumns.tableNames());
-        tables.removeAll(BATCH_METADATA_TABLES);
-        if (tables.size() != 28) {
-            throw new IllegalStateException("CsvDb2TableColumns must define exactly 28 business tables");
+
+        if (tables.size() != 34) {
+            throw new IllegalStateException(
+                    "CsvDb2TableColumns must define exactly 34 migration tables");
         }
+
+        if (CsvDb2TableColumns.columnCount() <= 0) {
+            throw new IllegalStateException(
+                    "CsvDb2TableColumns must define column definitions");
+        }
+
         return Collections.unmodifiableSet(tables);
     }
 
@@ -666,23 +705,24 @@ public class Db2BatchWriter implements ItemWriter<Db2BatchWriter.Row> {
             throw new IllegalStateException("Unable to read Db2 DDL files");
         }
 
-        if (!createdTables.containsAll(BUSINESS_TABLES)) {
-            Set<String> missing = new HashSet<>(BUSINESS_TABLES);
+        if (!createdTables.containsAll(MIGRATION_TABLES)) {
+            Set<String> missing = new HashSet<>(MIGRATION_TABLES);
             missing.removeAll(createdTables);
-            throw new IllegalStateException("Db2 DDL is missing business tables: " + new java.util.TreeSet<>(missing));
+            throw new IllegalStateException("Db2 DDL is missing migration tables: " + new java.util.TreeSet<>(missing));
         }
-        List<ForeignKey> businessForeignKeys = parsedForeignKeys.stream()
-                .filter(foreignKey -> BUSINESS_TABLES.contains(foreignKey.childTable())
-                        || BUSINESS_TABLES.contains(foreignKey.parentTable()))
+        List<ForeignKey> migrationForeignKeys = parsedForeignKeys.stream()
+                .filter(foreignKey -> MIGRATION_TABLES.contains(foreignKey.childTable())
+                        || MIGRATION_TABLES.contains(foreignKey.parentTable()))
                 .toList();
-        for (ForeignKey foreignKey : businessForeignKeys) {
-            if (!BUSINESS_TABLES.contains(foreignKey.childTable())
-                    || !BUSINESS_TABLES.contains(foreignKey.parentTable())) {
-                throw new IllegalStateException("A business foreign key references a table outside the business migration scope: "
-                        + foreignKey);
+        for (ForeignKey foreignKey : migrationForeignKeys) {
+            if (!MIGRATION_TABLES.contains(foreignKey.childTable())
+                    || !MIGRATION_TABLES.contains(foreignKey.parentTable())) {
+                throw new IllegalStateException(
+                        "A migration foreign key references a table outside " + "the migration scope: "
+                                + foreignKey);
             }
         }
-        return new DdlMetadata(Set.copyOf(createdTables), businessForeignKeys);
+        return new DdlMetadata(Set.copyOf(createdTables), migrationForeignKeys);
     }
 
     private static List<List<Token>> tokenizeStatements(String source) {
@@ -987,7 +1027,7 @@ public class Db2BatchWriter implements ItemWriter<Db2BatchWriter.Row> {
             String parent = normalizeTable(dependency.parent());
             String child = normalizeTable(dependency.child());
             if (!tables.contains(parent) || !tables.contains(child)) {
-                throw new IllegalArgumentException("Dependency references a table outside the business migration plan");
+                throw new IllegalArgumentException("Dependency references a table outside the migration plan");
             }
             if (children.get(parent).add(child)) {
                 inDegree.compute(child, (ignored, value) -> value + 1);
@@ -1141,8 +1181,10 @@ public class Db2BatchWriter implements ItemWriter<Db2BatchWriter.Row> {
     }
 
     /**
-     * Per-writer observed counts. Read/conversion counts describe processing attempts;
-     * Db2 successes and failures are finalized only after chunk transaction completion.
+     * Per-writer observed counts. Read/conversion counts describe processing
+     * attempts;
+     * Db2 successes and failures are finalized only after chunk transaction
+     * completion.
      */
     public record InsertResult(long csvReadCount, long conversionSuccessCount,
             long conversionFailureCount, long db2SuccessCount, long db2FailureCount) {
