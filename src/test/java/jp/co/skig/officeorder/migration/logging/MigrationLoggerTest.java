@@ -288,6 +288,45 @@ class MigrationLoggerTest {
         assertFalse(Files.readString(logPath).contains("移行結果: 成功"));
     }
 
+    @Test
+    void recordsPhaseStartAndEndWithAndWithoutDetail() throws Exception {
+        Path logPath = tempDir.resolve("phase.log");
+        ByteArrayOutputStream console = new ByteArrayOutputStream();
+        MigrationLogger logger = logger(logPath, console, new AtomicLong());
+
+        logger.logMigrationStart();
+        logger.logTableStart("colors");
+        logger.logPhaseStart("colors", "CSV読込");
+        logger.logPhaseEnd("colors", "CSV読込", "件数=10");
+        logger.logPhaseStart("colors", "移行後検証");
+        logger.logPhaseEnd("colors", "移行後検証", null);
+        logger.logTableEnd("colors");
+        logger.logMigrationEnd();
+
+        String content = Files.readString(logPath);
+        assertTrue(content.contains("[colors] CSV読込開始"));
+        assertTrue(content.contains("[colors] CSV読込完了 (件数=10)"));
+        assertTrue(content.contains("[colors] 移行後検証開始"));
+        assertTrue(content.contains("[colors] 移行後検証完了"));
+        assertFalse(content.contains("[colors] 移行後検証完了 ("));
+        assertEquals(console.toString(StandardCharsets.UTF_8), content);
+    }
+
+    @Test
+    void rejectsPhaseLoggingWhenInactiveOrBlank() throws Exception {
+        Path logPath = tempDir.resolve("phase-invalid.log");
+        MigrationLogger logger = logger(logPath, new ByteArrayOutputStream(), new AtomicLong());
+
+        assertThrows(IllegalStateException.class, () -> logger.logPhaseStart("colors", "CSV読込"));
+
+        logger.logMigrationStart();
+        logger.logTableStart("colors");
+        assertThrows(IllegalArgumentException.class, () -> logger.logPhaseStart("colors", " "));
+        assertThrows(IllegalArgumentException.class, () -> logger.logPhaseEnd("colors", "", "detail"));
+        logger.logTableEnd("colors");
+        logger.logMigrationEnd();
+    }
+
     private MigrationLogger logger(Path logPath, ByteArrayOutputStream console, AtomicLong nanos) {
         PrintStream stream = new PrintStream(console, true, StandardCharsets.UTF_8);
         return new MigrationLogger(logPath,

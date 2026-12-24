@@ -175,6 +175,21 @@ public class MigrationLogger implements AutoCloseable {
         writeLine("INFO", table + " 移行結果: " + (run.failed ? "失敗" : "成功"));
     }
 
+    public synchronized void logPhaseStart(String tableName, String phase) {
+        requireActiveMigration();
+        String table = normalizeTable(tableName);
+        String action = safeText(requireText(phase, "phase"));
+        writeLine("INFO", "[" + table + "] " + action + "開始");
+    }
+
+    public synchronized void logPhaseEnd(String tableName, String phase, String detail) {
+        requireActiveMigration();
+        String table = normalizeTable(tableName);
+        String action = safeText(requireText(phase, "phase"));
+        writeLine("INFO", "[" + table + "] " + action + "完了"
+                + (detail == null || detail.isBlank() ? "" : " (" + safeText(detail) + ")"));
+    }
+
     /**
      * Records a failure and its Java location and stack trace.
      *

@@ -173,7 +173,9 @@ public class MigrationService {
         Path csvFile = csvDirectory.resolve(table + ".csv");
         migrationLogger.logTableStart(table);
         if (!Files.isRegularFile(csvFile)) {
-            throw new MigrationException(table, "CSVファイルが存在しません");
+            MigrationException ex = new MigrationException(table, "CSVファイルが存在しません");
+            migrationLogger.logError(table, "CSV読込", ex);
+            throw ex;
         }
 
         Db2BatchWriter.InsertResult before = db2BatchWriter.counts();
@@ -182,6 +184,9 @@ public class MigrationService {
         boolean verificationSucceeded = false;
         String failureReason = null;
 
+        // 1. CSV読込 + Db2登録（カーソル逐次処理・メモリ維持）
+        migrationLogger.logPhaseStart(table, "CSV読込");
+        boolean db2PhaseStarted = false;
         try (MigrationCsvReader.CsvCursor cursor = csvReader.openCursor(csvFile)) {
             List<String> headers = cursor.headers();
             Db2BatchWriter.validateCsvHeaders(table, headers);
@@ -192,9 +197,19 @@ public class MigrationService {
                 csvReadCount++;
                 batch.add(Db2BatchWriter.Row.from(table, table + ".csv", headers, csvRow));
                 if (batch.size() >= batchSize) {
+                    if (!db2PhaseStarted) {
+                        migrationLogger.logPhaseEnd(table, "CSV読込", "ストリーム開始");
+                        migrationLogger.logPhaseStart(table, "Db2登録");
+                        db2PhaseStarted = true;
+                    }
                     writeBatch(table, batch);
                     batch.clear();
                 }
+            }
+            if (!db2PhaseStarted) {
+                migrationLogger.logPhaseEnd(table, "CSV読込", "件数=" + csvReadCount);
+                migrationLogger.logPhaseStart(table, "Db2登録");
+                db2PhaseStarted = true;
             }
             if (!batch.isEmpty()) {
                 writeBatch(table, batch);
@@ -202,23 +217,33 @@ public class MigrationService {
             }
             migrationLogger.logCsvReadCount(table, csvReadCount);
             registrationSucceeded = true;
+        } catch (Exception ex) {
+            migrationLogger.logError(table, db2PhaseStarted ? "Db2登録" : "CSV読込", ex);
+            throw ex;
         }
 
         Db2BatchWriter.InsertResult after = db2BatchWriter.counts();
         long db2Success = after.db2SuccessCount() - before.db2SuccessCount();
         migrationLogger.logDb2InsertCount(table, db2Success);
+        migrationLogger.logPhaseEnd(table, "Db2登録", "成功件数=" + db2Success);
 
-        // try {
-        VerificationOutcome outcome = verifyTable(table, csvFile);
+        // 2. 移行後検証
+        migrationLogger.logPhaseStart(table, "移行後検証");
+        VerificationOutcome outcome;
+        try {
+            outcome = verifyTable(table, csvFile);
+        } catch (Exception ex) {
+            migrationLogger.logError(table, "移行後検証", ex);
+            throw ex;
+        }
         verificationSucceeded = outcome.success();
         if (!outcome.success()) {
-            throw new MigrationException(table, "移行後検証に不一致があります");
+            failureReason = "移行後検証に不一致があります (不一致件数=" + outcome.mismatchCount() + ")";
+            MigrationException mismatchEx = new MigrationException(table, failureReason);
+            migrationLogger.logError(table, "移行後検証", mismatchEx);
+            throw mismatchEx;
         }
-        /*
-         * } catch (Exception ex) {
-         * throw ex;
-         * }
-         */
+        migrationLogger.logPhaseEnd(table, "移行後検証", "一致");
 
         migrationLogger.logTableEnd(table, true);
         return new TableResult(
