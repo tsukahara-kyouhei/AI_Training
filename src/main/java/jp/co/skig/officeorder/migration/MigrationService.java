@@ -24,6 +24,7 @@ import org.springframework.batch.infrastructure.item.Chunk;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -52,14 +53,13 @@ public class MigrationService {
             Db2BatchWriter db2BatchWriter,
             MigrationLogger migrationLogger,
             DataSource dataSource,
-            PlatformTransactionManager transactionManager,
             @Value("${app.migration.csv-dir:sql/db2/migration/data}") String csvDirectory,
             @Value("${app.migration.export-table-dir:sql/db2/migration/export/tables}") String exportTableDirectory,
             @Value("${app.migration.service-batch-size:200}") int batchSize,
             @Value("${app.migration.target-schema:DB2INST1}") String targetSchema) {
         this(csvReader, db2BatchWriter, migrationLogger,
                 new MigrationVerificationService(targetSchema),
-                dataSource, transactionManager, csvDirectory,
+                dataSource, new DataSourceTransactionManager(dataSource), csvDirectory,
                 exportTableDirectory, batchSize);
     }
 
