@@ -47,3 +47,11 @@ app:
     reply-to: support@office-order.local
     site-url: http://localhost:8080/
     contact-email: support@office-order.local
+  migration:
+    csv-dir: ${APP_MIGRATION_CSV_DIR:sql/db2/migration/data}
+    export-table-dir: ${APP_MIGRATION_EXPORT_TABLE_DIR:sql/db2/migration/export/tables}
+    insert-sql-dir: ${APP_MIGRATION_INSERT_SQL_DIR:sql/db2/migration/load/jdbc/insert}
+    ddl-dir: ${APP_MIGRATION_DDL_DIR:sql/db2/schema}
+    target-schema: ${APP_MIGRATION_TARGET_SCHEMA:DB2INST1}
+    service-batch-size: ${APP_MIGRATION_SERVICE_BATCH_SIZE:200}
+    jdbc-batch-size: ${APP_MIGRATION_JDBC_BATCH_SIZE:200}

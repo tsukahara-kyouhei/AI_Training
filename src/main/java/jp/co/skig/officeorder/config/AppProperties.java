@@ -14,12 +14,18 @@ public class AppProperties {
 
     /** アプリ標準のタイムゾーン。 */
     private String timeZone = "Asia/Tokyo";
+
     /** Cookie関連設定。 */
     private final Cookie cookie = new Cookie();
+
     /** バッチ関連設定。 */
     private final Batch batch = new Batch();
+
     /** メール関連設定。 */
     private final Mail mail = new Mail();
+
+    /** データ移行関連設定 */
+    private final Migration migration = new Migration();
 
     /**
      * アプリ標準のタイムゾーンを返す。
@@ -64,6 +70,15 @@ public class AppProperties {
      */
     public Mail getMail() {
         return mail;
+    }
+
+    /**
+     * データ移行関連設定を返す。
+     * 
+     * @return データ移行関連設定
+     */
+    public Migration getMigration() {
+        return migration;
     }
 
     /**
@@ -145,10 +160,13 @@ public class AppProperties {
 
         /** 送信元メールアドレス。 */
         private String from = "no-reply@office-order.local";
+
         /** 返信先メールアドレス。 */
         private String replyTo = "support@office-order.local";
+
         /** サイトURL。 */
         private String siteUrl = "http://localhost:8080/";
+
         /** 問い合わせ先メールアドレス。 */
         private String contactEmail = "support@office-order.local";
 
@@ -222,6 +240,159 @@ public class AppProperties {
          */
         public void setContactEmail(String contactEmail) {
             this.contactEmail = contactEmail;
+        }
+    }
+
+    /**
+     * データ移行関連の独自設定
+     */
+    public static class Migration {
+
+        /** 移行元CSVファイルの配置ディレクトリ。 */
+        private String csvDir = "sql/db2/migration/data";
+
+        /** 検証用抽出SQLの配置ディレクトリ。 */
+        private String exportTableDir = "sql/db2/migration/export/tables";
+
+        /** Db2登録用INSERT SQLの配置ディレクトリ。 */
+        private String insertSqlDir = "sql/db2/migration/load/jdbc/insert";
+
+        /** DDLファイルの配置ディレクトリ。 */
+        private String ddlDir = "sql/db2/schema";
+
+        /** 移行先のDb2スキーマ名。 */
+        private String targetSchema = "DB2INST1";
+
+        /** サービス層でまとめて処理するバッチサイズ。 */
+        private int serviceBatchSize = 200;
+
+        /** JDBCバッチ実行時のバッチサイズ。 */
+        private int jdbcBatchSize = 200;
+
+        /**
+         * 移行元CSVファイルの配置ディレクトリを返す。
+         * 
+         * @return CSVディレクトリパス
+         */
+        public String getCsvDir() {
+            return csvDir;
+        }
+
+        /**
+         * 移行元CSVファイルの配置ディレクトリを設定する。
+         * 
+         * @param csvDir CSVディレクトリパス
+         */
+        public void setCsvDir(String csvDir) {
+            this.csvDir = csvDir;
+        }
+
+        /**
+         * 検証用抽出SQLの配置ディレクトリを返す。
+         * 
+         * @return 抽出SQLディレクトリパス
+         */
+        public String getExportTableDir() {
+            return exportTableDir;
+        }
+
+        /**
+         * 検証用抽出SQLの配置ディレクトリを設定する。
+         * 
+         * @param exportTableDir 抽出SQLディレクトリパス
+         */
+        public void setExportTableDir(String exportTableDir) {
+            this.exportTableDir = exportTableDir;
+        }
+
+        /**
+         * Db2登録用INSERT SQLの配置ディレクトリを返す。
+         * 
+         * @return INSERT SQLディレクトリパス
+         */
+        public String getInsertSqlDir() {
+            return insertSqlDir;
+        }
+
+        /**
+         * Db2登録用INASERT SQLの配置ディレクトリを設定する。
+         * 
+         * @param insertSqlDir INSERT SQLディレクトリパス
+         */
+        public void setInsertSqlDir(String insertSqlDir) {
+            this.insertSqlDir = insertSqlDir;
+        }
+
+        /**
+         * DDLファイルの配置ディレクトリを返す。
+         * 
+         * @return DDLディレクトリパス
+         */
+        public String getDdlDir() {
+            return ddlDir;
+        }
+
+        /**
+         * DDLファイルの配置ディレクトリを設定する。
+         * 
+         * @param ddlDir DDLディレクトリパス
+         */
+        public void setDdlDir(String ddlDir) {
+            this.ddlDir = ddlDir;
+        }
+
+        /**
+         * 移行先のDb2スキーマ名を返す。
+         * 
+         * @return スキーマ名
+         */
+        public String getTargetSchema() {
+            return targetSchema;
+        }
+
+        /**
+         * 移行先のDb2スキーマ名を設定する。
+         * 
+         * @param targetSchema スキーマ名
+         */
+        public void setTargetSchema(String targetSchema) {
+            this.targetSchema = targetSchema;
+        }
+
+        /**
+         * サービス層のバッチサイズを返す。
+         * 
+         * @return サービスバッチサイズ
+         */
+        public int getServiceBatchSize() {
+            return serviceBatchSize;
+        }
+
+        /**
+         * サービス層のバッチサイズを設定する。
+         * 
+         * @param serviceBatchSize サービスバッチサイズ
+         */
+        public void setServiceBatchSize(int serviceBatchSize) {
+            this.serviceBatchSize = serviceBatchSize;
+        }
+
+        /**
+         * JDBCバッチ実行時のバッチサイズを返す。
+         * 
+         * @return JDBCバッチサイズ
+         */
+        public int getJdbcBatchSize() {
+            return jdbcBatchSize;
+        }
+
+        /**
+         * JDBCバッチ実行時のバッチサイズを設定する。
+         * 
+         * @param jdbcBatchSize JDBCバッチサイズ
+         */
+        public void setJdbcBatchSize(int jdbcBatchSize) {
+            this.jdbcBatchSize = jdbcBatchSize;
         }
     }
 }
