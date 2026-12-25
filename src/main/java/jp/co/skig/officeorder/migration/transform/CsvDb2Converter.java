@@ -418,10 +418,10 @@ public final class CsvDb2Converter {
             case INTEGER -> statement.setInt(index, (Integer) value);
             case SMALLINT -> statement.setShort(index, (Short) value);
             case DECIMAL -> statement.setBigDecimal(index, (BigDecimal) value);
-                case BOOLEAN -> statement.setObject(index, value, Types.BOOLEAN);
-            case DATE -> statement.setObject(index, (LocalDate) value, Types.DATE);
-                case TIMESTAMP, UTC_TIMESTAMP -> statement.setObject(index,
-                    java.sql.Timestamp.valueOf((LocalDateTime) value), Types.TIMESTAMP);
+                case BOOLEAN -> statement.setBoolean(index, (Boolean) value);
+            case DATE -> statement.setDate(index, java.sql.Date.valueOf((LocalDate) value));
+                case TIMESTAMP, UTC_TIMESTAMP -> statement.setTimestamp(index,
+                    java.sql.Timestamp.valueOf((LocalDateTime) value));
             case CHAR, VARCHAR, JSON -> statement.setString(index, (String) value);
             case CLOB -> statement.setCharacterStream(index,
                     new StringReader((String) value), (long) ((String) value).length());
