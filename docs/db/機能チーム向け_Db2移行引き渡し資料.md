@@ -39,7 +39,7 @@ Db2への移行に伴い、機能チームで対応するJava・MyBatis・SQLの
 
   日時                                Db2/JCCでの日時マッピングとUTC変換方針を確認し、Javaとの往復で時刻がずれないことを検証する
 
-  JSONB                               `orders.payment_instruction`のJSONをJava側で解析・検証する。SQL NULLとJSONの`null`を区別する
+  JSONB                               Db2列型は`VARCHAR(4000 CODEUNITS32)`。`orders.payment_instruction`のJSONをJava側で解析・検証し、SQL NULLとJSONの`null`を区別する。長さ超過は切り捨てずエラーにする
 
   ページング・ソート                  `LIMIT`等をDb2対応SQLに変更する。同一日時のデータでも順序が安定するよう、対象SQLにPK等の副ソートキーを追加する
 

@@ -1,4 +1,4 @@
-# PostgreSQL → IBM Db2 移行方針案（ドラフト）
+# PostgreSQL → IBM Db2 移行方針案
 
 - 作成日：2026-11-20
 - 作成者：DBチーム（堤）
